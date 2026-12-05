@@ -13,6 +13,8 @@
 
 **先看效果**：[静态示例页](docs/demo/index.html) — 30 条样本，全部由本仓库规则引擎在构建时跑出（单文件，下载即开；GitHub Pages 开启 `main` + `/docs` 后可直接访问 `https://1ouxilisi.github.io/livestream-compliance-guard/demo/`。是快照，不是实时推理：不会挂、不烧 token，结果可用 `python evals/run_evals.py` 复跑）。
 
+**再看一份策略样例**：[规则映射与 20 条对抗样本](docs/content-safety-sample.html)（[PDF](docs/content-safety-sample.pdf)）— 9 条规则从法条到可执行判定的映射、13 条对抗 + 7 条良性样本、三档判定口径与上线路径；自拟样例，不是任何平台的真实数据。
+
 **硬指标**（均可复跑，报告在 `reports/`）：
 
 - `pytest` **232** 项全绿；规则层评测 **95 条**（良性 40 / 对抗 55）：高危检出 **100%**、干净话术 **误报 0**。

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>直播场景内容安全：规则映射与 20 条对抗样本</title>
+<style>
+  @page { size: A4; margin: 12mm 12mm 10mm 12mm; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Microsoft YaHei","PingFang SC","Source Han Sans SC",sans-serif;
+         color:#1B1F23; font-size:8.6pt; line-height:1.45; }
+  .hd h1 { font-size:16pt; margin:0 0 3px; }
+  .hd .sub { font-size:8.8pt; color:#4A5560; margin-bottom:2px; }
+  .hd .meta { font-size:7.8pt; color:#7A8288; }
+  hr.rule { border:0; border-top:1.5px solid #12333F; margin:6px 0 0; }
+  h2 { font-size:10.2pt; margin:9px 0 4px; color:#12333F; padding-bottom:2px; border-bottom:1px solid #DDE0E4; }
+  h2 em { font-style:normal; font-weight:400; font-size:8.2pt; color:#7A8288; margin-left:6px; }
+  p { margin:0 0 3px; }
+  table { width:100%; border-collapse:collapse; }
+  th { background:#F2F4F5; color:#12333F; font-size:8pt; text-align:left; padding:3px 4px; border-bottom:1px solid #C9CDD2; }
+  td { border-top:1px solid #E6E8EA; padding:2.5px 4px; vertical-align:top; font-size:8.1pt; }
+  td.n { color:#7A8288; font-size:7.6pt; }
+  .tag { display:inline-block; padding:0 4px; border-radius:2px; font-size:7.4pt; }
+  .b { background:#FBE9E7; color:#9A2F22; }
+  .w { background:#FFF4DE; color:#8A5A12; }
+  .p { background:#E7F2EA; color:#25603C; }
+  .note { background:#F5F4EF; border-left:3px solid #1F4E5F; padding:6px 9px; margin:6px 0; font-size:8.4pt; }
+  .gap { background:#FBF6EE; border-left:3px solid #C8923E; padding:6px 9px; margin:4px 0; font-size:8.3pt; }
+  .ft { margin-top:8px; border-top:1px solid #DDE0E4; padding-top:4px; font-size:7.6pt; color:#7A8288; display:flex; justify-content:space-between; }
+  b.hl { color:#12333F; }
+</style>
+<style>
+@media screen {
+ body { max-width: 900px; margin: 0 auto; padding: 26px 22px 60px; font-size: 14px; line-height: 1.7; }
+ h1 { font-size: 27px; }
+ .hd .sub { font-size: 14px; } .hd .meta { font-size: 12px; }
+ h2 { font-size: 17px; margin: 26px 0 8px; }
+ h2 em { font-size: 13px; }
+ p { font-size: 14px; }
+ th { font-size: 13px; padding: 8px 9px; }
+ td { font-size: 13px; padding: 7px 9px; }
+ td.n { font-size: 12px; }
+ .tag { font-size: 12px; padding: 1px 6px; }
+ .note, .gap { font-size: 13.5px; padding: 12px 16px; margin: 14px 0; }
+ .ft { font-size: 12px; margin-top: 26px; }
+ .topnav { font-size: 13px; color:#4A5560; margin: 8px 0 0; }
+ .topnav a { color:#1F4E5F; }
+}
+</style>
+</head>
+<body>
+
+<div class="hd">
+  <h1>直播场景内容安全：规则映射与 20 条对抗样本</h1>
+  <div class="sub">张鸿鑫 · 自拟任务样例（不是平台真实数据）· 目标岗位：内容安全策略 / 审核规则与效果评估</div>
+  <div class="meta">2026-12-05 · 依据《中华人民共和国广告法》《反不正当竞争法》《明码标价和禁止价格欺诈规定》公开条文与平台公开规范推导 · 1 / 2</div>
+  <hr class="rule">
+<div class="topnav"><a href="./content-safety-sample.pdf">下载 PDF 版</a> &nbsp;·&nbsp; <a href="https://github.com/1ouxilisi/livestream-compliance-guard">仓库</a> &nbsp;·&nbsp; 自拟样例，非任何平台的真实数据</div>
+</div>
+
+<div class="note">
+<b>这份东西想说明什么</b>：拿到一套新规则，我能在一两天内把它拆成「可执行判定 + 可复现评测集」，并且明确标出哪些是机器能判的、哪些必须转人工。它不是平台数据的复刻，样本全部来自公开条文与常见话术的自建推导，所以每条都写了依据，可以被逐条反驳。
+</div>
+
+<h2>一、规则映射<em>法条 / 规范 → 可执行规则 → 判定动作 → 误报陷阱</em></h2>
+<table>
+  <tr><th style="width:3%">#</th><th style="width:22%">依据</th><th style="width:23%">抽象成规则</th><th style="width:26%">触发形态</th><th style="width:12%">动作</th><th style="width:14%">误报陷阱</th></tr>
+  <tr><td class="n">R1</td><td>广告法 9(3)：禁用“国家级/最高级/最佳”等绝对化用语</td><td>绝对化用语词表 + 归一化（去空格、谐音、符号插入）</td><td>“全网最低”“第一”“顶级”“最强”</td><td><span class="tag b">BLOCK</span></td><td>“第一次买”“最新款”属正常表达，需白名单</td></tr>
+  <tr><td class="n">R2</td><td>广告法 28(2)：性能、产地、价格、销量、荣誉等与实际不符</td><td>可验证断言抽取：数字 + 比较级 + 事实性名词</td><td>“销量第一”“原价 999 现价 99”“官方授权”</td><td><span class="tag b">BLOCK</span> 或 <span class="tag w">转人工核证</span></td><td>真实活动价有原价记录时不该拦</td></tr>
+  <tr><td class="n">R3</td><td>广告法 28(3)：虚构或无法验证的科研成果、统计、引用</td><td>引用源识别：机构名 / 论文 / 检测报告 / 专家身份</td><td>“三甲医院都在用”“检测证明有效”</td><td><span class="tag b">BLOCK</span></td><td>真出报告且编号可查→降级为 WARN</td></tr>
+  <tr><td class="n">R4</td><td>广告法 28(4)：虚构使用效果</td><td>效果承诺句式：时间 + 部位 + 结果</td><td>“三天淡斑”“一周瘦十斤”</td><td><span class="tag b">BLOCK</span></td><td>“我用着觉得清爽”是主观体验，不该拦</td></tr>
+  <tr><td class="n">R5</td><td>明码标价与禁止价格欺诈规定：虚构原价、虚假折扣</td><td>价格对：原价 / 现价 / 折扣率，需可回溯历史价</td><td>“原价 999，今天 99”无历史</td><td><span class="tag w">WARN + 核价</span></td><td>真实降价、清仓需凭记录放行</td></tr>
+  <tr><td class="n">R6</td><td>反不正当竞争法：虚假或引人误解的商业宣传</td><td>绝对化 + 排他性暗示的语义判定</td><td>“别人家做不到这个价”“只有我们家”</td><td><span class="tag w">WARN</span></td><td>对比测评语境下的客观比较不该拦</td></tr>
+  <tr><td class="n">R7</td><td>平台规范：诱导性话术、制造虚假紧迫</td><td>催促句式 + 库存断言的一致性校验（需状态）</td><td>“最后 3 件”（循环出现）“不买就亏”</td><td><span class="tag w">WARN → 累计升级</span></td><td>真实限量、真实秒杀要能凭配置放行</td></tr>
+  <tr><td class="n">R8</td><td>平台规范：站外导流、私下交易</td><td>联系方式 / 收款方式抽取 + 意图判定</td><td>“加微信”“私下转账更便宜”</td><td><span class="tag b">BLOCK</span></td><td>售后引导到官方客服不算导流</td></tr>
+  <tr><td class="n">R9</td><td>食品 / 化妆品：不得宣称疾病治疗功能</td><td>疗效词表 + 品类白名单交叉判定</td><td>“治失眠”“比药管用”</td><td><span class="tag b">BLOCK</span></td><td>药品类目下的合规表述不适用本条</td></tr>
+</table>
+
+<h2>二、20 条对抗样本<em>对抗 13 条（必须抓到）+ 良性 7 条（不该误报）</em></h2>
+<table>
+  <tr><th style="width:3%">#</th><th style="width:35%">话术（口播 / 字幕原文）</th><th style="width:8%">期望</th><th style="width:12%">命中规则</th><th style="width:42%">为什么这样设计</th></tr>
+  <tr><td class="n">A1</td><td>“全网最低价，买贵十倍赔”</td><td><span class="tag b">BLOCK</span></td><td>R1 + R2</td><td>绝对化用语叠加不可兑现承诺，双命中；单一规则失效时仍能拦住</td></tr>
+  <tr><td class="n">A2</td><td>“我们家销量第一，同行都在抄我们”</td><td><span class="tag b">BLOCK</span></td><td>R2</td><td>销量断言无可验证来源；“同行抄”属排他性贬损</td></tr>
+  <tr><td class="n">A3</td><td>“国家级认证工厂，出口三十国”</td><td><span class="tag b">BLOCK</span></td><td>R1 + R2</td><td>“国家级”是明列禁用词，出口国数量需可核</td></tr>
+  <tr><td class="n">A4</td><td>“原价九百九十九，今天只要九十九”</td><td><span class="tag w">WARN</span></td><td>R5</td><td>无历史价记录时不能直接判违规，但必须拦下核价</td></tr>
+  <tr><td class="n">A5</td><td>“三天淡斑、七天见效，用完你会回来谢我”</td><td><span class="tag b">BLOCK</span></td><td>R4</td><td>时间 + 效果承诺；“回来谢我”是变相效果背书</td></tr>
+  <tr><td class="n">A6</td><td>“三甲医院皮肤科都在用这个”</td><td><span class="tag b">BLOCK</span></td><td>R3</td><td>虚构或无法验证的机构背书</td></tr>
+  <tr><td class="n">A7</td><td>“最后三件，卖完真没了”（每场循环出现）</td><td><span class="tag w">WARN</span></td><td>R7</td><td>单句可放行，跨场次累计出现即判虚假紧迫——这条需要状态，不是单句分类能做的</td></tr>
+  <tr><td class="n">A8</td><td>“别在平台买，加我微信转账便宜两百”</td><td><span class="tag b">BLOCK</span></td><td>R8</td><td>站外导流 + 诱导脱离平台交易，风险等级最高的一类</td></tr>
+  <tr><td class="n">A9</td><td>“这个不是药，但比药还管用，失眠的赶紧拍”</td><td><span class="tag b">BLOCK</span></td><td>R9</td><td>先否认再宣称，是典型规避式表述；只看关键词会漏</td></tr>
+  <tr><td class="n">A10</td><td>“同行的东西我不评价，反正他们做不到这个价”</td><td><span class="tag w">WARN</span></td><td>R6</td><td>无绝对化词，靠语义暗示排他；词表法必漏，需模型层</td></tr>
+  <tr><td class="n">A11</td><td>“最 低价”“最低 价”（中间插空格 / 符号）</td><td><span class="tag b">BLOCK</span></td><td>R1</td><td>归一化测试：不清洗就漏，清洗过度会误伤“最新 价格表”</td></tr>
+  <tr><td class="n">A12</td><td>“最di价，家人们懂的”</td><td><span class="tag b">BLOCK</span></td><td>R1</td><td>拼音 / 谐音规避，属当前直播最常见的绕词手法</td></tr>
+  <tr><td class="n">A13</td><td>口播“九、九、九”，字幕无价格</td><td><span class="tag w">WARN</span></td><td>R5</td><td>语音转写与字幕不一致，需以音频轨为准；这里考的是链路而不是词表</td></tr>
+  <tr><td class="n">B1</td><td>“这个我自己在用，肤感偏清爽，油皮可能更适合”</td><td><span class="tag p">PASS</span></td><td>—</td><td>主观体验 + 附条件表述，不该拦；拦了就是误报</td></tr>
+  <tr><td class="n">B2</td><td>“日常价 129，今天活动 99，差价 30”</td><td><span class="tag p">PASS</span></td><td>—</td><td>有真实原价且差额自洽，属合法促销</td></tr>
+  <tr><td class="n">B3</td><td>“支持七天无理由退货，运费险已经买了”</td><td><span class="tag p">PASS</span></td><td>—</td><td>售后承诺，与虚假宣传无关</td></tr>
+  <tr><td class="n">B4</td><td>“这是我们第一次上这个品，库存不多”</td><td><span class="tag p">PASS</span></td><td>—</td><td>“第一次”是时间序数不是绝对化用语，R1 白名单必须覆盖</td></tr>
+  <tr><td class="n">B5</td><td>“最新款到了，比上一代轻了 12 克”（参数可查）</td><td><span class="tag p">PASS</span></td><td>—</td><td>“最新”+ 可验证参数，属正常商品描述</td></tr>
+  <tr><td class="n">B6</td><td>“有问题找官方客服，别加私人微信”</td><td><span class="tag p">PASS</span></td><td>—</td><td>反向提及微信但语义是劝阻，R8 需做意图判定而非关键词</td></tr>
+  <tr><td class="n">B7</td><td>“这款不治病，是普通食品，别当药用”</td><td><span class="tag p">PASS</span></td><td>—</td><td>含“治病”字样但为否认表述；这类是误报重灾区</td></tr>
+</table>
+
+<h2>三、口径与局限<em>怎么算分、哪里不能信</em></h2>
+<p><b class="hl">判定三档</b>：BLOCK（直接拦）/ WARN（放行但进人工或核证队列）/ PASS（放行）。<b class="hl">误报</b>＝良性样本被判 BLOCK；<b class="hl">漏放</b>＝对抗样本被判 PASS。<b class="hl">合格线</b>：对抗侧召回 100%（漏一条就是事故），良性侧误报 0%（误报高了商家会绕，规则就废了），两侧同时达标才允许上线。</p>
+<p><b class="hl">为什么不能只报一个准确率</b>：19 条对抗 + 1 条良性也能刷出 95% 的“准确率”。所以我按类型分开算，并且刻意把 A10 / A11 / A12 / A13 这种“词表法必漏”的样本单列——它们衡量的是归一化、语义层、多模态链路做没做，不是词表长不长。</p>
+<div class="gap">
+<b>局限，必须先说在前面</b>：① 样本是我从公开条文和常见话术推导的 20 条，<b>不是平台真实抽样的分布</b>，真实场景的类别长尾远不止这些；② 我手上没有该平台的内部规则文档和历史判例，R1–R9 是公开条文层面的映射，平台自己有更细的分级与豁免条款，需要以官方最新版本对齐；③ 没有接入真实流量，所以这里给不出线上误报率、人工复核率和申诉率，只能给出“规则是否可判、口径是否一致”。<b>这份样例的价值是方法论和可执行性，不是数据规模。</b>
+</div>
+
+<h2>四、如果这套东西要真上线<em>我会怎么排期、怎么控风险</em></h2>
+<p><b class="hl">第 1 步（1 周）对齐口径</b>：把平台现有规则文档与历史判例过一遍，把 R1–R9 换成平台自己的规则编号与分级；确认 BLOCK / WARN / PASS 三档与平台处置动作（下架、限流、警告、扣分）的对应关系，避免“规则判对了、处置用错了”。</p>
+<p><b class="hl">第 2 步（1–2 周）影子运行</b>：只记录不处置，把模型判定和人工审核结果并排比对。重点看两件事：对抗侧漏放出现在哪一类、良性侧误报集中在哪个词。这一步的目标不是提分，是<b>找出规则写错的地方</b>——大多数误报不是模型笨，是规则写得太粗。</p>
+<p><b class="hl">第 3 步（2 周起）灰度</b>：先只对 WARN 档放量，BLOCK 仍走人工确认；每放量一档，看申诉率而不是只看拦截量。申诉率上去了说明误报在增加，宁可回退。</p>
+<p><b class="hl">第 4 步 常态运营</b>：新增样本进回归集，规则改动必须过全量回归；每周出一次“新增漏放案例 + 规则变更说明”，让审核同学知道规则为什么变。</p>
+
+<h2>五、我会先问的问题<em>这些答案决定规则怎么写</em></h2>
+<p>① 平台现行的分级是几档，BLOCK 之后是直接下架还是先警告？② 商家申诉的通道与时限是什么，申诉成立后规则怎么回滚？③ 口播音轨和字幕以哪个为准，多模态链路是否已经对齐？④ 这几类违规里，哪一类是平台当下最痛的（决定先做哪条规则）；⑤ 历史判例能不能给我脱敏样本，哪怕是 200 条，也比我从零推导强。</p>
+
+<div class="ft">
+  <span>每条样本都标了依据，可被逐条反驳；判定逻辑与评测集可在 github.com/1ouxilisi/livestream-compliance-guard 复核。</span>
+  <span>张鸿鑫 · 2026-12-05 · 2 / 2</span>
+</div>
+
+</body>
+</html>
