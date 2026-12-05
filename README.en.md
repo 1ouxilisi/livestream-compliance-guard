@@ -2,7 +2,7 @@
 
 > Real-time banned-word / absolute-term / false-claim detection for **live-commerce** hosts, AI shopping agents and digital-human sellers — built on China Advertising Law plus major platform rules. A shared, language-neutral rule core ships built-in **jadeite** rules and pluggable **food/health-food** and **cosmetics** lexicons.
 
-[![CI](https://github.com/1ouxilisi/livestream-compliance-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/1ouxilisi/livestream-compliance-guard/actions/workflows/ci.yml) [![MCP](https://img.shields.io/badge/MCP-ready-blue)]() [![license](https://img.shields.io/badge/license-MIT-green)]() [![version](https://img.shields.io/badge/version-v0.9.1-orange)]()
+[![CI](https://github.com/1ouxilisi/livestream-compliance-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/1ouxilisi/livestream-compliance-guard/actions/workflows/ci.yml) [![MCP](https://img.shields.io/badge/MCP-ready-blue)]() [![license](https://img.shields.io/badge/license-MIT-green)]() [![version](https://img.shields.io/badge/version-v0.10.0-orange)]()
 
 Repository: `github.com/1ouxilisi/livestream-compliance-guard`
 
@@ -94,7 +94,7 @@ The rule source of truth is the core bundle `rules/rules.v1.json` plus plugin bu
 
 The open-source core can be self-hosted freely. Custom lexicons, industry plugins and private deployment are taken on **only through third-party freelance marketplaces such as Fiverr / Upwork**; all communication and payment stay within the marketplace — no off-platform outreach, private referrals or direct-customer solicitation.
 
-Docs: [Compliance mapping](docs/COMPLIANCE_MAPPING.md) · [Scope & boundaries](docs/SCOPE_BOUNDARY.md) · [Deployment & platform evolution](docs/DEPLOYMENT.md) · [MCP listing notes](docs/MCP_MARKETPLACE.md) · [Recording storyboard](docs/DEMO_SCRIPT.md) · [Sample outputs](samples/README.md)
+Docs: [Compliance mapping](docs/COMPLIANCE_MAPPING.md) · [Scope & boundaries](docs/SCOPE_BOUNDARY.md) · [Deployment & platform evolution](docs/DEPLOYMENT.md) · [Recording storyboard](docs/DEMO_SCRIPT.md) · [Sample outputs](samples/README.md)
 
 ## Roadmap
 

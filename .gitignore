@@ -47,3 +47,9 @@ docs/GO_TO_MARKET.md
 docs/lead-tracker.csv
 private/
 docs/UPGRADE_SUMMARY.md
+
+# ===== 对外接单/上架口径（不进公开仓库，避免被招聘方看到）=====
+docs/GIG_*.md
+docs/REMOTE_LISTING.md
+docs/MCP_MARKETPLACE.md
+
