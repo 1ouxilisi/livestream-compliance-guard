@@ -13,6 +13,8 @@
 
 **先看效果**：[静态示例页](docs/demo/index.html) — 30 条样本，全部由本仓库规则引擎在构建时跑出（单文件，下载即开；GitHub Pages 开启 `main` + `/docs` 后可直接访问 `https://1ouxilisi.github.io/livestream-compliance-guard/demo/`。是快照，不是实时推理：不会挂、不烧 token，结果可用 `python evals/run_evals.py` 复跑）。
 
+**自己试一句**：[直播仿真沙盘 + 自检台](docs/sandbox.html) — 离线单文件。左屏假直播间逐句开播，看得见词表在谐音/插字/emoji 下怎么被绕过；「自检台」把自己的话术整段贴进去，按句出风险档、命中词、可替换话术，导出 CSV 体检报告。判定全在浏览器本地完成，不上传任何内容。引擎是本仓库 `src/lcg/engine.py` 的移植版，对 129 条评测用例与 Python 实现逐条比对一致。
+
 **再看一份策略样例**：[规则映射与 20 条对抗样本](docs/content-safety-sample.html)（[PDF](docs/content-safety-sample.pdf)）— 9 条规则从法条到可执行判定的映射、13 条对抗 + 7 条良性样本、三档判定口径与上线路径；自拟样例，不是任何平台的真实数据。
 
 **硬指标**（均可复跑，报告在 `reports/`）：
