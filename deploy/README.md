@@ -49,6 +49,9 @@ PYTHONPATH=src python -m uvicorn lcg.server_http:build_app --factory --host 0.0.
 可选用托管型 MCP 目录/平台部署；魔搭 Studio 仅用于演示，不作生产 SLA。
 
 ## 魔搭创空间 Demo（v0.11.0 新增）
+
+在线地址：<https://www.modelscope.cn/studios/hongxin123/ecommerce-copy-compliance>（公开，CPU 免费实例，非 SLA）。
+
 `deploy/modelscope/` 是一个可直接推成魔搭创空间的 Gradio 应用（入口 `app.py`、端口 7860），
 纯规则、不调模型，给不会配 MCP 的商家/MCN 一个能点开就用的入口。
 

@@ -6,6 +6,8 @@
 
 Repository: `github.com/1ouxilisi/livestream-compliance-guard`
 
+Try it: [landing page](https://1ouxilisi.github.io/livestream-compliance-guard/) · [ModelScope Space demo](https://www.modelscope.cn/studios/hongxin123/ecommerce-copy-compliance) · [static samples](docs/demo/index.html)
+
 ## Why
 
 A single line like "best / number one / guaranteed authentic / value appreciation / add WeChat / health & blessing" can trigger a **warning, stream cutoff, score deduction, fine, or ban** in live commerce; AI/digital-human sellers talking 24/7 carry even higher risk. This tool exposes compliance checks as an **MCP tool** that any agent (Claude / Cursor / Dify / digital-human backend) can call to intercept risky wording **before it is spoken or published**, with rewrite suggestions.
