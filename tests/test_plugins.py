@@ -18,7 +18,7 @@ def test_packages_loaded():
         assert pkgs[name]["industry"] == name
         assert pkgs[name]["rule_count"] == 3
         assert pkgs[name]["replacement_count"] == 8
-    assert m["rule_count"] == 14 + sum(p["rule_count"] for p in m["packages"])
+    assert m["rule_count"] == 18 + sum(p["rule_count"] for p in m["packages"])
     # 跨包共用“无副作用”一条替换，聚合去重后全局 31（16+8+8-1）
     assert m["replacement_count"] == len(rules_store.replacements()) == 31
 

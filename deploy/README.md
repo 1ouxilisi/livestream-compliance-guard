@@ -47,3 +47,16 @@ PYTHONPATH=src python -m uvicorn lcg.server_http:build_app --factory --host 0.0.
 
 ## 托管型 MCP 平台（省运维，可作分发副本）
 可选用托管型 MCP 目录/平台部署；魔搭 Studio 仅用于演示，不作生产 SLA。
+
+## 魔搭创空间 Demo（v0.11.0 新增）
+`deploy/modelscope/` 是一个可直接推成魔搭创空间的 Gradio 应用（入口 `app.py`、端口 7860），
+纯规则、不调模型，给不会配 MCP 的商家/MCN 一个能点开就用的入口。
+
+```bash
+cd deploy/modelscope
+PYTHONPATH=../../src python app.py --selftest   # 验证引擎（无需 gradio）
+PYTHONPATH=../../src python app.py              # http://127.0.0.1:7860
+```
+
+推送到创空间：把 `deploy/modelscope/` 的内容作为仓库根目录（`app.py` 必须在根），
+`requirements.txt` 里先装 gradio、再从 GitHub tag 装本包；创空间只做演示，不做 SLA。

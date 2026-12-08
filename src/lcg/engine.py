@@ -40,7 +40,29 @@ def _replacement_index() -> Dict[str, str]:
     return {normalize_text(k): v for k, v in rules_store.replacements().items()}
 
 
-def detect(text: str, industry: str = "jadeite", platform: str = "douyin") -> Dict[str, Any]:
+def _dedupe_hits(hits: List[Hit]) -> List[Hit]:
+    """合并重叠命中：同一处原文只保留最严重、最具体的一条。
+
+    规则库按类别拆分（绝对化 / 泛化最高级 / 诱导性话术），同一片段会被多条规则
+    同时命中，直接输出会让 count 虚高、同一句话出现三四条重复告警。对外输出前
+    按原文区间合并，保留优先级：严重度 > 匹配长度 > 位置靠前。
+    """
+    ranked = sorted(hits, key=lambda h: (-SEV_ORDER[h.severity], -len(h.match), h.index))
+    kept: List[Hit] = []
+    spans: List[tuple] = []
+    for h in ranked:
+        s = h.index
+        e = s + len(h.match)
+        if s >= 0 and e > s and any(s < ke and ks < e for ks, ke in spans):
+            continue
+        kept.append(h)
+        if s >= 0 and e > s:
+            spans.append((s, e))
+    kept.sort(key=lambda h: (-SEV_ORDER[h.severity], h.index))
+    return kept
+
+
+def detect(text: str, industry: str = "general", platform: str = "douyin") -> Dict[str, Any]:
     """对单段文本做规则检测，返回结构化结果。"""
     validate_context(industry, platform)
     orig = text if isinstance(text, str) else ""
@@ -125,6 +147,8 @@ def detect(text: str, industry: str = "jadeite", platform: str = "douyin") -> Di
                 e = cidx[min(ce - 1, len(cidx) - 1)] + 1
                 _take_compact(category, severity, law, tip, s, e, "cp", m.group(0))
 
+    hits = _dedupe_hits(hits)
+
     level = "clean"
     for h in hits:
         if SEV_ORDER[h.severity] > SEV_ORDER[level]:
@@ -141,7 +165,7 @@ def detect(text: str, industry: str = "jadeite", platform: str = "douyin") -> Di
     }
 
 
-def scan_batch(messages: List[Dict[str, Any]], industry: str = "jadeite",
+def scan_batch(messages: List[Dict[str, Any]], industry: str = "general",
                platform: str = "douyin") -> Dict[str, Any]:
     """messages: [{"speaker": "主播", "text": "..."}]，对直播流逐句检测并聚合。"""
     validate_context(industry, platform)
@@ -216,7 +240,7 @@ def _apply_replacements(orig: str, hits: List[Dict[str, Any]]) -> str:
     return "".join(parts)
 
 
-def suggest_rewrite(text: str, industry: str = "jadeite",
+def suggest_rewrite(text: str, industry: str = "general",
                     platform: str = "douyin") -> Dict[str, Any]:
     """给出命中词替换建议、改写全文，并对改写结果复检（B7 闭环）。
 
@@ -238,7 +262,7 @@ def suggest_rewrite(text: str, industry: str = "jadeite",
                     "完整话术改写可在 LLM 增强模式下生成。"}
 
 
-def get_rules(industry: str = "jadeite", platform: str = "douyin") -> Dict[str, Any]:
+def get_rules(industry: str = "general", platform: str = "douyin") -> Dict[str, Any]:
     """返回当前生效规则（分类、严重度、法规、词条），供客户端展示与审计。"""
     validate_context(industry, platform)
     return {"industry": industry, "platform": platform,

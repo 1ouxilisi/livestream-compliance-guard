@@ -40,7 +40,7 @@ async def test_healthz_and_open_mcp():
             r = await client.get(f"http://127.0.0.1:{port}/healthz")
             assert r.status_code == 200
             body = r.json()
-            assert body["status"] == "ok" and body["rule_count"] == 20
+            assert body["status"] == "ok" and body["rule_count"] == 24
 
         async with streamable_http_client(f"http://127.0.0.1:{port}/mcp") as (rd, wr, _):
             async with ClientSession(rd, wr) as session:
@@ -72,6 +72,10 @@ async def test_bearer_enforced():
             assert (await client.post(
                 f"http://127.0.0.1:{port}/mcp",
                 headers={"Authorization": "Bearer wrong"})).status_code == 401
+            # /v1 生产接口同样受 Bearer 保护
+            assert (await client.post(
+                f"http://127.0.0.1:{port}/v1/compliance/check",
+                json={"text": "全网最低价"})).status_code == 401
 
         # 正确 Bearer 才能握手（新 API 通过外部 httpx.Client 带请求头）
         auth_client = httpx.AsyncClient(
@@ -83,6 +87,43 @@ async def test_bearer_enforced():
             async with ClientSession(rd, wr) as session:
                 await session.initialize()
                 assert len((await session.list_tools()).tools) == 6
+    finally:
+        await _stop(server, task)
+
+
+@pytest.mark.asyncio
+async def test_rest_compliance_check():
+    import httpx
+
+    server, task, port = await _serve("")
+    try:
+        async with httpx.AsyncClient() as client:
+            url = f"http://127.0.0.1:{port}/v1/compliance/check"
+            r = await client.post(url, json={
+                "text": "全网最低价，最后一天，加微信领红包",
+                "industry": "general", "platform": "douyin"})
+            assert r.status_code == 200
+            body = r.json()
+            assert body["risk_level"] == "high" and body["mode"] == "rules_only"
+            assert body["hits"] and body["hits"][0]["law"]
+            assert body["request_id"] and body["elapsed_ms"] >= 0
+            assert body["rules_version"] == "v1.6"
+
+            r = await client.post(url, json={
+                "texts": ["全网最低价", "谢谢大家支持"], "industry": "general"})
+            assert r.status_code == 200
+            batch = r.json()
+            assert batch["count"] == 2 and len(batch["results"]) == 2
+            assert batch["results"][0]["risk_level"] == "high"
+            assert batch["results"][1]["risk_level"] == "clean"
+
+            r = await client.post(url, json={
+                "text": "这款绝对好用", "industry": "general", "rewrite": True})
+            assert r.status_code == 200 and r.json()["rewrite"]["rewritten_clean"] is True
+
+            assert (await client.post(url, json={})).status_code == 400
+            assert (await client.post(
+                url, json={"text": "话", "industry": "nope"})).status_code == 400
     finally:
         await _stop(server, task)
 

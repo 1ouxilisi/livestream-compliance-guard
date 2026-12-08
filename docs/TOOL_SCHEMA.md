@@ -1,9 +1,9 @@
-# Tool I/O Schema · 直播电商合规守卫 MCP（软件 v0.9.1 / 核心规则 v1.5 ＋ 行业插件 v1.0）
+# Tool I/O Schema · 直播电商合规守卫 MCP（软件 v0.11.0 / 核心规则 v1.6 ＋ 行业插件 v1.0）
 
 传输：stdio（`python server.py`）或 Streamable HTTP（`python -m lcg.server_http`，MCP 端点 `/mcp`、健康检查 `/healthz`、可选 `Authorization: Bearer <LCG_BEARER_TOKEN>`，详见 `examples/mcp-client.http.md`）。两种传输暴露同一组 6 个工具：4 个纯规则确定性工具（scan_text / scan_livestream / compliance_rules / safe_rewrite）与 2 个规则＋LLM 融合工具（scan_smart / rewrite_smart）。
 
 所有工具共用入参：
-- `industry`：`jadeite`（翡翠/玉石，旧四工具默认）｜ `general`（通用行业，scan_smart 等新工具默认）｜ `food`（食品/保健食品）｜ `cosmetics`（化妆品）。行业规则以插件包形式置于 `rules/plugins/`，按行业隔离加载。
+- `industry`：`general`（通用电商，**全部 6 个工具默认**）｜ `jadeite`（翡翠/玉石，词表最厚）｜ `food`（食品/保健食品）｜ `cosmetics`（化妆品）。行业规则以插件包形式置于 `rules/plugins/`，按行业隔离加载。翡翠场景请显式传 `jadeite`。
 - `platform`：`douyin`（默认）｜ `kuaishou`｜ `shipinhao`（视频号）｜ `taobao`
 - 风险等级 `risk_level`：`high`（必拦）｜ `medium`（需改）｜ `low`（提示）｜ `clean`
 - 入参校验：`industry`/`platform` 取非法值时抛 `ValueError`，经 MCP 返回工具调用错误（`isError=true`），不会静默落到默认词库。

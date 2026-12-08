@@ -17,7 +17,7 @@
 - **规则层**：确定性、可解释、零第三方依赖，是硬底线；
 - **LLM 层**：只做语义补充（谐音/拆字/emoji/近义暗示）与自然整句改写；无 key、超时、超预算、返回脏数据时自动降级为纯规则，返回 `mode` 与逐命中 `source`。
 
-规则源是语言中立的 JSON：核心包 v1.5（14 规则 / 16 替换，其中翡翠规则以 `industry:jadeite` 隔离内置）＋ 食品、化妆品两个插件包（各 3 规则 / 8 替换），聚合 20 规则 / 31 替换，Python 与未来 TS/Cloudflare 运行时共用同一份词库。
+规则源是语言中立的 JSON：核心包 v1.6（18 规则 / 16 替换，其中翡翠规则以 `industry:jadeite` 隔离内置）＋ 食品、化妆品两个插件包（各 3 规则 / 8 替换），聚合 24 规则 / 31 替换，Python 与未来 TS/Cloudflare 运行时共用同一份词库。
 
 ## 三、技术难点与处理
 
@@ -31,7 +31,7 @@
 
 | 指标 | 结果 |
 |---|---|
-| 单元测试 | `pytest` 232 项全绿 |
+| 单元测试 | `pytest` 237 项全绿 |
 | 规则层评测 95 条（良性 40 / 对抗 55） | 高危检出 100%，干净话术误报 0% |
 | LLM 在线快照（主力 Qwen3-14B） | 73/73（语义召回 14/14、红队阻断 22/22、LLM 零误报 37/37） |
 | 双模型交叉 34 条 | Qwen3-14B 34/34；DeepSeek-V3 33/34 |
@@ -45,7 +45,7 @@
 ```bash
 python server.py --selftest                      # 规则核心自测，不装依赖
 python scripts/demo_walkthrough.py --offline     # 离线走查：检测→命中→改写→复检
-python -m pytest -q                              # 232 项
+python -m pytest -q                              # 237 项
 ```
 
 截图见 `docs/assets/demo-zh.png`（中文界面：输入话术 → 风险等级 → 命中词 → 法规依据 → 改写建议）与 `docs/assets/demo-en.png`。

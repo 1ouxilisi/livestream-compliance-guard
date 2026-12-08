@@ -14,7 +14,7 @@ Use this skill when you need to:
 
 ## Inputs
 - `text` (string): the line or copy to check.
-- `industry` (string): `jadeite` (翡翠/玉石, richest built-in lexicon), `food` (食品/保健食品), `cosmetics` (化妆品), or `general` (综合). Rule-only tools default to `jadeite`; smart LLM tools default to `general`.
+- `industry` (string): `general` (综合电商，全部工具默认), `jadeite` (翡翠/玉石, richest built-in lexicon), `food` (食品/保健食品), or `cosmetics` (化妆品).
 - `platform` (string): `douyin` | `kuaishou` | `shipinhao` (视频号) | `taobao` (淘宝直播).
 - For batch: `transcript` = list of `{"seq": number, "speaker": string, "text": string}` in timeline order.
 

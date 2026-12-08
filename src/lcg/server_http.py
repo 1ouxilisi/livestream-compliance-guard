@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import os
 import time
+import uuid
 from typing import Any
 
 from starlette.responses import HTMLResponse, JSONResponse
@@ -42,6 +43,11 @@ _DEMO_MAX_CHARS = 2000
 _DEMO_RATE_LIMIT = 20
 _DEMO_RATE_WINDOW = 60.0
 _demo_windows: dict[str, list[float]] = {}
+
+# 生产接口：单条 / 批量统一走 /v1/compliance/check，纯规则（不调模型，不消耗 token 预算）
+_REST_PATH = "/v1/compliance/check"
+_REST_MAX_CHARS = 5000
+_REST_MAX_BATCH = 50
 
 
 def _rate_ok(client: str) -> bool:
@@ -276,6 +282,96 @@ async def demo_analyze(request) -> JSONResponse:
     })
 
 
+async def compliance_check(request) -> JSONResponse:
+    """生产接口：单条或批量话术合规检测（纯规则，确定性）。
+
+    请求体::
+
+        {"text": "话术", "industry": "general", "platform": "douyin",
+         "rewrite": false}
+        {"texts": ["话术1", "话术2"], "industry": "general"}
+
+    返回与 MCP ``scan_text`` 同构；批量时包一层 ``results``。配置了 Bearer 时
+    由中间件统一鉴权与计量，本函数只做参数校验与检测。
+    """
+    started = time.perf_counter()
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse({"error": "bad_request",
+                             "detail": "request body must be JSON"}, status_code=400)
+    if not isinstance(payload, dict):
+        return JSONResponse({"error": "bad_request",
+                             "detail": "request body must be a JSON object"},
+                            status_code=400)
+
+    industry = payload.get("industry", "general") or "general"
+    platform = payload.get("platform", "douyin") or "douyin"
+    if not isinstance(industry, str) or not isinstance(platform, str):
+        return JSONResponse({"error": "bad_request",
+                             "detail": "industry/platform must be strings"},
+                            status_code=400)
+
+    texts = payload.get("texts")
+    single = texts is None
+    if single:
+        text = payload.get("text", "")
+        if not isinstance(text, str):
+            return JSONResponse({"error": "bad_request",
+                                 "detail": "text must be a string"}, status_code=400)
+        text = text.strip()
+        if not text:
+            return JSONResponse({"error": "bad_request",
+                                 "detail": "text is required"}, status_code=400)
+        items = [text]
+    else:
+        if not isinstance(texts, list) or not texts:
+            return JSONResponse({"error": "bad_request",
+                                 "detail": "texts must be a non-empty array"},
+                                status_code=400)
+        if len(texts) > _REST_MAX_BATCH:
+            return JSONResponse({"error": "bad_request",
+                                 "detail": f"texts exceeds {_REST_MAX_BATCH} items"},
+                                status_code=400)
+        if any(not isinstance(t, str) for t in texts):
+            return JSONResponse({"error": "bad_request",
+                                 "detail": "every item in texts must be a string"},
+                                status_code=400)
+        items = [t.strip() for t in texts]
+
+    for t in items:
+        if len(t) > _REST_MAX_CHARS:
+            return JSONResponse({"error": "bad_request",
+                                 "detail": f"text exceeds {_REST_MAX_CHARS} characters"},
+                                status_code=400)
+
+    want_rewrite = payload.get("rewrite") is True
+    try:
+        results = [pipeline.analyze(t, industry, platform, use_llm=False) for t in items]
+        rewrite = None
+        if want_rewrite and single:
+            rewrite = pipeline.smart_rewrite(items[0], industry, platform, use_llm=False)
+    except ValueError as exc:
+        return JSONResponse({"error": "bad_request", "detail": str(exc)},
+                            status_code=400)
+
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 1)
+    envelope = {
+        "request_id": uuid.uuid4().hex,
+        "version": __version__,
+        "rules_version": rules_store.meta().get("version"),
+        "rule_count": len(rules_store.all_rules()),
+        "elapsed_ms": elapsed_ms,
+    }
+    if single:
+        body = dict(results[0])
+        body.update(envelope)
+        if rewrite is not None:
+            body["rewrite"] = rewrite
+        return JSONResponse(body)
+    return JSONResponse({**envelope, "count": len(results), "results": results})
+
+
 def build_app(token: "str | list[str] | None" = None,
               key_tenants: "str | dict[str, str] | None" = None,
               meter: "UsageMeter | None" = None,
@@ -293,6 +389,8 @@ def build_app(token: "str | list[str] | None" = None,
     app = create_mcp().streamable_http_app()
     # 探活与演示页置于 MCP 路由之前（路径不冲突），且不经过 Bearer 鉴权
     app.router.routes.insert(0, Route(_DEMO_API_PATH, demo_analyze,
+                                      methods=["POST"]))
+    app.router.routes.insert(0, Route(_REST_PATH, compliance_check,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route(_DEMO_PATH, demo_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))

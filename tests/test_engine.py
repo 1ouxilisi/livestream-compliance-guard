@@ -92,10 +92,16 @@ def test_fullwidth_percent_variant_is_high():
 
 
 # ---------- A6 泛化最高级正则回归 ----------
-@pytest.mark.parametrize("text", ["这款最便宜", "这样买最划算", "技术最先进", "体验最好"])
-def test_superlative_multiword_pattern(text):
+@pytest.mark.parametrize("text,expect", [
+    ("这款最便宜", "泛化最高级"),
+    ("这样买最划算", "泛化最高级"),
+    ("技术最先进", "绝对化用语"),
+    ("体验最好", "绝对化用语"),
+])
+def test_superlative_multiword_pattern(text, expect):
     r = engine.detect(text, "general", "douyin")
-    assert any(h["category"] == "泛化最高级" for h in r["hits"])
+    # 具体词条（high）与泛化最高级（medium）命中同一片段时，只保留更严重的一条
+    assert any(h["category"] == expect for h in r["hits"])
     assert r["risk_level"] in ("medium", "high")
 
 
@@ -103,6 +109,52 @@ def test_superlative_not_overtrigger_without_zui():
     r = engine.detect("性价比很高，质量不错，做工精细。", "general", "douyin")
     assert not any(h["category"] == "泛化最高级" for h in r["hits"])
     assert r["risk_level"] == "clean"
+
+
+def test_overlapping_hits_merged():
+    """同一片段被多条规则命中时只保留一条，避免 count 虚高与重复告警。"""
+    r = engine.detect("全网最低价，全国第一，最好用", "general", "douyin")
+    spans = [(h["index"], h["index"] + len(h["match"])) for h in r["hits"]]
+    for i, (s, e) in enumerate(spans):
+        for s2, e2 in spans[i + 1:]:
+            assert not (s < e2 and s2 < e), f"命中区间重叠未合并：{r['hits']}"
+    assert r["count"] == len(r["hits"]) == 3
+    assert r["risk_level"] == "high"
+
+
+def test_price_claim_is_medium_not_high():
+    """「原价」单独出现属于需举证的 price 表述，不应直接判 high；叠加虚假紧迫感才升 high。"""
+    r = engine.detect("原价 999，今天 99", "general", "douyin")
+    assert r["risk_level"] == "medium"
+    assert any(h["category"] == "价格表述（需举证）" for h in r["hits"])
+
+    r2 = engine.detect("原价 999，仅此一次，错过再无", "general", "douyin")
+    assert r2["risk_level"] == "high"
+    assert any(h["category"] == "价格表述（需举证）" for h in r2["hits"])
+
+
+def test_default_industry_is_general():
+    """默认行业是 general：不传 industry 时不该套翡翠词表。"""
+    import inspect
+
+    for fn in (engine.detect, engine.suggest_rewrite, engine.get_rules):
+        assert inspect.signature(fn).parameters["industry"].default == "general"
+    # 翡翠专属词（A货）在 general 下不命中，显式传 jadeite 才命中
+    assert engine.detect("这是天然翡翠A货吊坠")["clean"] is True
+    jade = engine.detect("这是天然翡翠A货吊坠", industry="jadeite")
+    assert jade["clean"] is False
+
+
+def test_credentials_need_evidence():
+    """授权/正品类表述判「需举证」medium；功效保证类（无效退款）仍按 high 拦。"""
+    r = engine.detect("官方授权，专柜正品，支持验货", "general", "douyin")
+    assert r["risk_level"] == "medium"
+    cats = {h["category"] for h in r["hits"]}
+    assert cats == {"资质与引证（需举证）"}
+
+    r2 = engine.detect("无效退款，用了没效果就退", "general", "douyin")
+    assert r2["risk_level"] == "high"
+    assert r2["hits"][0]["category"] == "虚假/误导宣传"
 
 
 # ---------- 入参校验（B3）----------
@@ -134,9 +186,9 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # 核心包规则：v1.5（既有规则内追加英文同义违规词，条数不变），14 规则 / 16 替换
-    assert m["version"] == "v1.5"
-    assert m["core_rule_count"] == 14
+    # 核心包规则：v1.6 增补速效断言 / 资质引证 / 诱导互动 / 价格表述，18 规则 / 16 替换
+    assert m["version"] == "v1.6"
+    assert m["core_rule_count"] == 18
     assert m["core_replacement_count"] == 16
     # 聚合视图 = 核心 + 全部行业插件
     pkgs = {p["package"]: p for p in m["packages"]}
@@ -144,7 +196,7 @@ def test_rules_store_counts():
     extra_rules = sum(p["rule_count"] for p in m["packages"])
     extra_repl = sum(p["replacement_count"] for p in m["packages"])
     assert extra_repl == 16  # 食品/化妆品两个包文件内各 8 条替换
-    assert len(rules_store.all_rules()) == 14 + extra_rules
+    assert len(rules_store.all_rules()) == 18 + extra_rules
     # 替换表按词聚合去重：两包共用“无副作用”同一条中性替换，全局 31（16+8+8-1）
     assert len(rules_store.replacements()) == m["replacement_count"] == 31
     # 通用行业不应激活翡翠专属规则

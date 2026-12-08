@@ -1,0 +1,4 @@
+gradio>=4.44,<6
+# 规则引擎本体（零第三方依赖的核心包）。若尚未发布到 PyPI，用下面这行从 GitHub tag 安装；
+# 已发布后改成：livestream-compliance-guard==0.11.0
+livestream-compliance-guard @ git+https://github.com/1ouxilisi/livestream-compliance-guard@v0.11.0

@@ -2,9 +2,27 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与[语义化版本](https://semver.org/lang/zh-CN/)。
 
-规则库内容版本见 `rules/rules.v1.json` 的 `meta.version`（核心包当前 **v1.5**），与软件包版本相互独立；行业插件包在 `rules/plugins/*.json` 各自维护版本。
+规则库内容版本见 `rules/rules.v1.json` 的 `meta.version`（核心包当前 **v1.6**），与软件包版本相互独立；行业插件包在 `rules/plugins/*.json` 各自维护版本。
 
 ## [Unreleased]
+
+## [0.11.0] - 2026-12-08
+
+### 新增
+- **生产 REST 接口** `POST /v1/compliance/check`：单条 `text` 或批量 `texts`（≤50 条、单条 ≤5000 字），可选 `rewrite=true` 返回规则改写与复检结果；返回与 MCP `scan_text` 同构，附 `request_id` / `elapsed_ms` / `version` / `rules_version` / `rule_count`。纯规则、不调模型，配置 Bearer 后复用既有鉴权与配额中间件。
+- **规则库 v1.6 · 电商通用包**：新增 4 条 `scope=all` 规则——速效/时效断言（high，立竿见影/一次见效/永不反弹等 16 词）、资质与引证（需举证，medium，权威认证/专家推荐/检测报告/官方授权/专柜正品等 19 词）、诱导互动（high，点赞抽奖/评论区扣1 等 14 词 1 正则）、价格表述（需举证，medium，原价/划线价/专柜价/吊牌价 4 词）；绝对化用语补 6 个漏词（独一无二、绝无仅有、史上最低等）。
+- **「原价」降级为需举证**：从「虚假/误导宣传」（high）中移出，改由新的价格规则判 medium——能出示促销前成交/标价记录时属合法比价，不再误伤正常商家；与「仅此一次」「错过再无」等同现时仍由 high 规则兜住。
+- **「官方授权」「专柜正品」改判需举证**：从「虚假/误导宣传」（high）移入「资质与引证（需举证）」（medium），能出示授权文件/进货凭证即合法；「无效退款」保留 high——它是对功效的保证，《广告法》第 28 条与食品/化妆品广告规则均禁止。合计核心 18 条 / 全局 24 条 / 词条 314 个 / 替换 31 条。
+
+### 变更
+- **BREAKING：默认行业由 `jadeite` 改为 `general`**：`scan_text` / `scan_livestream` / `compliance_rules` / `safe_rewrite` 与 `engine.detect` / `suggest_rewrite` / `get_rules` 的 `industry` 默认值统一为 `general`。此前电商调用方漏传会静默套上翡翠词表；翡翠场景请显式传 `jadeite`。
+- **重叠命中合并**：同一原文片段被多条规则命中时，按「严重度 > 匹配长度 > 位置靠前」只保留一条，`count` 不再虚高（如「全国第一」由 4 条降为 1 条），重复告警与重复替换一并消除。
+- **魔搭创空间 Demo** `deploy/modelscope/`：一个可直接推成创空间的 Gradio 应用（`app.py`，端口 7860），单条检测 + 命中明细表 + 规则改写 + 原始 JSON，纯规则不调模型；`--selftest` 可在没装 gradio 时先验证引擎。
+- 版本号对齐：`__version__` 由 0.9.1 修正为 0.11.0，与 `pyproject.toml`、本日志一致。
+
+### 回归
+- `pytest` **237 项**全绿；规则层 95 条 100% 通过、干净误报 0；`export_rules.py --check` 绿；`ruff` 通过。
+- 本机端到端（100 次连续请求）：`/v1/compliance/check` 服务端 `elapsed_ms` P50 11.6 ms / P95 23.8 ms。
 
 ## [0.10.0] - 2026-11-25
 
