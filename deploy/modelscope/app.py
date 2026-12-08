@@ -157,13 +157,14 @@ def build_ui():  # pragma: no cover - 需要安装 gradio
                     raw = gr.Code(language="json", lines=14)
 
         btn.click(run_check, [text, industry, platform, rewrite],
-                  [summary, table, out_text, raw])
+                  [summary, table, out_text, raw], api_name="check")
         text.submit(run_check, [text, industry, platform, rewrite],
-                    [summary, table, out_text, raw])
+                    [summary, table, out_text, raw], api_name=False)
         gr.Markdown(
             "> 只做风险提示与技术辅助，不构成法律意见；规则可能滞后于监管与平台最新口径，"
             "重要场景请咨询法务。"
         )
+    demo.queue(max_size=16, default_concurrency_limit=2)
     return demo
 
 
