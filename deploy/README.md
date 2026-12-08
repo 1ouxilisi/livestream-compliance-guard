@@ -63,3 +63,7 @@ PYTHONPATH=../../src python app.py              # http://127.0.0.1:7860
 
 推送到创空间：把 `deploy/modelscope/` 的内容作为仓库根目录（`app.py` 必须在根），
 `requirements.txt` 里先装 gradio、再从 GitHub tag 装本包；创空间只做演示，不做 SLA。
+
+**SDK 版本必须选 `gradio 5.49.1`**（创空间「空间设置 → SDK 版本」）。平台默认是 6.29.1，前端 6.x
+配 `gradio<6` 的后端会在 iframe 里一直停在「加载中」，控制台报 `Blocks.js ... reading 'length'`；
+把 SDK 调到 5.49.1 并重新部署即恢复。

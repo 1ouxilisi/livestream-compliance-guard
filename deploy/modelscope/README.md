@@ -44,3 +44,8 @@ python app.py              # http://127.0.0.1:7860
 ```
 
 在源码仓库内调试时用 `PYTHONPATH=../../src python app.py`，无需先安装包。
+
+## 部署到魔搭创空间
+
+- 创空间 SDK 选 **gradio 5.49.1**；平台默认 6.29.1，前端 6.x 与 `gradio<6` 的后端不兼容，会卡在「加载中」（控制台 `Blocks.js ... reading 'length'`）。
+- `app.py` 必须放在仓库根，`requirements.txt` 同时保留 `gradio>=4.44,<6`，保证两端版本一致。
