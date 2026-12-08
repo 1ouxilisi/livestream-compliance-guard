@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>合规哨兵 · 电商话术合规校验</title>
+<meta name="description" content="面向中文电商话术的确定性合规预检：24 条规则、314 个词条，覆盖广告法与抖音/快手/视频号/淘宝直播规则，支持 MCP 与 REST，可完全离线运行。">
+<style>
+:root{
+  --bg:#080b10; --panel:#101823; --panel2:#0c141d; --line:#1d2a38;
+  --txt:#e6edf5; --dim:#8ba0b6; --dim2:#5d7186;
+  --hi:#fb7185; --md:#fbbf24; --lo:#38bdf8; --ok:#34d399; --acc:#2dd4bf;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:radial-gradient(1100px 560px at 18% -12%,#12202d 0%,#080b10 58%) no-repeat,#080b10;color:var(--txt);
+  font:15px/1.65 -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:900px;margin:0 auto;padding:56px 22px 72px}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);
+  border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:5px 12px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+h1{font-size:34px;line-height:1.25;margin:18px 0 10px;letter-spacing:.2px}
+h1 small{display:block;font-size:15px;font-weight:400;color:var(--dim);margin-top:10px;letter-spacing:0}
+.lede{color:var(--dim);max-width:44em;margin:0 0 26px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 26px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:22px;letter-spacing:.3px}
+.stat span{font-size:12px;color:var(--dim2)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 40px}
+.btn{display:inline-block;text-decoration:none;padding:10px 16px;border-radius:9px;font-size:14px;border:1px solid var(--line);color:var(--txt);background:var(--panel)}
+.btn.primary{background:linear-gradient(180deg,#134e4a,#0f3d3a);border-color:#1f6f68;color:#d7fffb}
+.btn:hover{border-color:#2f4a5f}
+h2{font-size:17px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+ul{margin:0;padding-left:20px;color:var(--dim)}
+li{margin:6px 0}
+li b{color:var(--txt);font-weight:600}
+pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.note{font-size:12.5px;color:var(--dim2);margin-top:8px}
+footer{margin-top:46px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--dim2)}
+footer a{color:var(--dim)}
+a{color:var(--acc)}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <span class="kicker"><span class="dot"></span>v0.11.0 · 规则 v1.6 · 纯规则可离线</span>
+
+  <h1>合规哨兵
+    <small>面向中文电商话术的确定性合规预检：先规则命中，再按需交给模型复核。</small>
+  </h1>
+
+  <p class="lede">
+    给直播脚本、短视频文案、商品详情做上线前自检。命中位置、严重度、法条依据、改写建议一次给全，
+    结果可复现，不依赖任何外部服务。
+  </p>
+
+  <div class="stats">
+    <div class="stat"><b>24</b><span>规则（核心 18 + 行业 6）</span></div>
+    <div class="stat"><b>314</b><span>去重词条</span></div>
+    <div class="stat"><b>237</b><span>单元测试通过</span></div>
+    <div class="stat"><b>23.8ms</b><span>本机 P95（/v1）</span></div>
+  </div>
+
+  <div class="cta">
+    <a class="btn primary" href="./demo/">看样例结果 →</a>
+    <a class="btn" href="./sandbox.html">直播仿真沙盘</a>
+    <a class="btn" href="https://github.com/1ouxilisi/livestream-compliance-guard">GitHub 仓库</a>
+    <a class="btn" href="https://github.com/1ouxilisi/livestream-compliance-guard/releases/tag/v0.11.0">v0.11.0 Release</a>
+  </div>
+
+  <h2>它查什么</h2>
+  <ul>
+    <li><b>绝对化用语</b>：最好、第一、国家级、100%，含全角、插空格、间隔号等变体归一化。</li>
+    <li><b>虚假与紧迫感</b>：最后一天、仅此一次、错过再无、无效退款。</li>
+    <li><b>价格表述（需举证）</b>：原价、划线价、专柜价、吊牌价 → medium，须有真实成交记录。</li>
+    <li><b>资质与引证（需举证）</b>：官方授权、专柜正品、检测报告 → medium，可举证即合规。</li>
+    <li><b>站外导流</b>：加微信、vx、私下转账，含 emoji 与全角变体。</li>
+    <li><b>行业包</b>：翡翠（种水/保值）、食品（疾病治疗）、化妆品（功效断言）。</li>
+  </ul>
+
+  <h2>快速接入</h2>
+  <pre><code>pip install "git+https://github.com/1ouxilisi/livestream-compliance-guard@v0.11.0"</code></pre>
+  <pre><code>curl -s http://127.0.0.1:8000/v1/compliance/check \
+  -H "Authorization: Bearer $LCG_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"原价999现价99，仅此一次","industry":"general","platform":"douyin"}'</code></pre>
+  <p class="note">默认行业为 <code>general</code>；翡翠/食品/化妆品需显式传入。MCP 侧共 6 个工具，接口字段见仓库 <code>docs/TOOL_SCHEMA.md</code>。</p>
+
+  <h2>边界</h2>
+  <ul>
+    <li>规则命中是<b>风险提示</b>，不是违规判定，也不构成法律意见。</li>
+    <li>纯规则模式召回有限；谐音、暗示类表述需要开 <code>use_llm</code> 走语义复核。</li>
+    <li>改写建议是模板化替换，发布前需人工确认语义仍成立。</li>
+  </ul>
+
+  <footer>
+    MIT License · <a href="https://github.com/1ouxilisi/livestream-compliance-guard">1ouxilisi/livestream-compliance-guard</a>
+    · 数据与评测口径见仓库 <code>reports/BENCHMARK.md</code>
+  </footer>
+
+</div>
+</body>
+</html>
