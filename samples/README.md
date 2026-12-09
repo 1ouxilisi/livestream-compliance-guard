@@ -11,6 +11,7 @@
 | `batch_report.csv` | 批量检测分段明细：序号 / 主播 / 话术 / 风险级别 / 命中类别与级别 | 同上 |
 | `rewrite_before_after.csv` | 命中词替换前后对照：原文、原始风险、替换明细、改写后全文、复检风险与是否 clean | 同上 |
 | `feedback_example.csv` | 误报 / 漏报 / 存疑反馈的导出样例（UTF-8 BOM，表格软件可直接打开） | 同上 |
+| `audit_demo_12.txt` | 12 条虚构脱敏翡翠话术，作为体检报告示例输入 | `python scripts/audit_report.py --input samples/audit_demo_12.txt --out docs/sample-audit-brief.html --brief --industry jadeite --platform douyin --title "瑞丽翡翠直播间（样例）" --contact "微信：your-wechat"` |
 
 ## 字段说明
 
