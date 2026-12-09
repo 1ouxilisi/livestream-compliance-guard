@@ -206,6 +206,7 @@ def build_brief_report(sentences: list[str], industry: str, platform: str,
 
     total_hits = sum(r["count"] for _, r in results)
     risky = [x for x in results if x[1]["count"] > 0]
+    review_count = sum(1 for _, r in results if r["risk_level"] == "medium")
     worst = max((r["risk_level"] for _, r in results), key=lambda x: RANK[x], default="clean")
     cats = Counter(h["category"] for _, r in results for h in r["hits"])
     rules_meta = rules_store.meta()
@@ -281,6 +282,7 @@ def build_brief_report(sentences: list[str], industry: str, platform: str,
         f"<div class='box'><span>需改条数</span><b>{len(risky)} / {len(sentences)}</b></div>",
         f"<div class='box'><span>命中问题</span><b>{total_hits}</b></div>",
         "</div>",
+        f"<p class='note'>其中 <b>{review_count}</b> 句为中风险/需复核：能出示凭证或改写后再播；未标红不等于绝对安全。</p>",
         f"<h2>{heading}</h2>",
         *items,
         "<h2>问题类型</h2>",

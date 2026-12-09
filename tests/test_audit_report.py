@@ -28,6 +28,17 @@ def test_brief_report_has_actionable_sections():
     assert "销量第一" in doc
 
 
+def test_brief_report_shows_review_count():
+    doc = audit_report.build_brief_report(
+        ["高冰的一个圆馒头，种水非常好。", "今天介绍一下手镯的材质和工艺。"],
+        industry="jadeite",
+        platform="douyin",
+        title="复核样例",
+    )
+    assert "中风险/需复核" in doc
+    assert "其中 <b>1</b> 句" in doc
+
+
 def test_brief_report_handles_clean_input():
     doc = audit_report.build_brief_report(
         ["今天给大家介绍一下这款手镯的材质和工艺。"],
