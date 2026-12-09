@@ -88,9 +88,12 @@ def main() -> int:
         "| ID | 实际 | 话术 | 来源 |",
         "|---|---|---|---|",
     ]
-    for c, a, _ in high:
-        if RANK[a] < RANK["high"]:
+    hi_miss = [(c, a) for c, a, _ in high if RANK[a] < RANK["high"]]
+    if hi_miss:
+        for c, a in hi_miss:
             lines.append(f"| {c['id']} | {LEVEL_CN[a]} | {c['text']} | {c.get('source','')} |")
+    else:
+        lines.append(f"| — | — | 本轮 {len(high)} 条高危全部拦到 high | — |")
     lines += [
         "",
         "## 干净误报",
