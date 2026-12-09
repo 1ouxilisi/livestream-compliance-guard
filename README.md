@@ -24,6 +24,7 @@
 **硬指标**（均可复跑，报告在 `reports/`）：
 
 - `pytest` **240** 项全绿；规则层评测 **95 条**（良性 40 / 对抗 55）：高危检出 **100%**、干净话术 **误报 0**。
+- 真实语料基线 **51 条**（公开抖音翡翠话术）：高危召回 **100%（10/10）**、干净误报 **0%（0/12）**、中低过度告警 **0%（0/29）**；小样本自测，见 [`reports/REAL_BASELINE.md`](reports/REAL_BASELINE.md)。
 - 规则层单句 **P50 3.25 ms / P95 9.89 ms**，**145 句/秒**（本机测量，非生产 SLA）。
 - LLM 语义层在线 **73/73**（主力 Qwen3-14B；双模型交叉 34 条：34/34 与 33/34）。
 
@@ -81,6 +82,7 @@ python tests/run_baseline.py
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python evals/run_evals.py
+python evals/run_real_baseline.py   # 真实公开话术基线（51 条，刷新 reports/REAL_BASELINE.md）
 
 # 2.5) 可选：LLM 语义层在线评测（先复制 .env.example 为 .env，填 SILICONFLOW_API_KEY 与 LCG_MODEL_PRIMARY）
 python scripts/run_llm_evals.py     # 在线快照：语义召回/红队阻断/LLM零误报（需 key 且账户有余额，非 CI；结果随模型版本波动，以 reports/LLM_EVAL.md 最新快照为准）
@@ -116,9 +118,9 @@ curl -s http://127.0.0.1:8000/v1/compliance/check \
 单条 `text` 或批量 `texts`（≤50 条、单条 ≤5000 字），`rewrite=true` 返回规则改写与复检；响应与 `scan_text` 同构，另带 `request_id` / `elapsed_ms` / `rules_version`。
 
 ## 架构与规则源
-规则引擎位于 `src/lcg/`：`models`（常量/入参校验/等长归一化/序数消歧）、`rules_store`（规则加载）、`engine`（检测/聚合/改写纯逻辑，规则硬底线）、`llm`（OpenAI 兼容语义客户端，可选依赖、故障可降级）、`pipeline`（规则＋LLM 硬底线融合 `analyze`/`smart_rewrite`）、`ingest`（上游 ASR/字幕/表格异构片段归一为检测契约，不做 ASR/OCR）、`aggregator`（整场结果的风险分布、类别/主播聚合与待整改清单）、`feedback`（误报/漏报/存疑的本地 JSONL 记录与 CSV 导出，可选启用）、`audit`（可选本地 JSONL 审计留痕，默认关闭、可脱敏）、`sources`（可插拔输入源协议与内存桩，不接真实 ASR/OCR、不发网络请求）、`tenant`（租户配额与用量计量：调用次数 + token 双维预检，内存或可选本机 SQLite 后端，骨架非生产多租户）、`identity`（ApiKey→租户/角色/操作人内存映射骨架，无注册登录/密码哈希/权限拦截/Key 轮换）、`ledger`（DSN 判定与 SQLite 连接缓存工厂）、`request_ctx`（请求级租户/身份上下文 contextvar）、`cache`（`CacheStore` 协议 + 内存 TTL 惰性过期骨架，未接外置 Redis/KV）、`server_stdio`（FastMCP stdio 薄封装）、`server_http`（Streamable HTTP + healthz + 可选 Bearer；工具注册集中在 `create_mcp()` 工厂，stdio 用单例、HTTP 每次独立实例）。规则事实源为**核心包 `rules/rules.v1.json` ＋ 行业插件包 `rules/plugins/*.json`**（核心 v1.6：18 规则/16 替换，其中 3 条翡翠规则以 `industry:jadeite` scope 隔离内置在核心包；食品、化妆品为外部插件包，各 3 规则/8 替换，聚合 24 规则/31 替换），由 `rules_store` 启动时聚合加载、逐包校验、行业隔离，Python 与未来 TS/Cloudflare 运行时共用同一份 JSON；根 `server.py` 只是保持向后兼容的薄 shim。新增/修改规则与用例的流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+规则引擎位于 `src/lcg/`：`models`（常量/入参校验/等长归一化/序数消歧）、`rules_store`（规则加载）、`engine`（检测/聚合/改写纯逻辑，规则硬底线）、`llm`（OpenAI 兼容语义客户端，可选依赖、故障可降级）、`pipeline`（规则＋LLM 硬底线融合 `analyze`/`smart_rewrite`）、`ingest`（上游 ASR/字幕/表格异构片段归一为检测契约，不做 ASR/OCR）、`aggregator`（整场结果的风险分布、类别/主播聚合与待整改清单）、`feedback`（误报/漏报/存疑的本地 JSONL 记录与 CSV 导出，可选启用）、`audit`（可选本地 JSONL 审计留痕，默认关闭、可脱敏）、`sources`（可插拔输入源协议与内存桩，不接真实 ASR/OCR、不发网络请求）、`tenant`（租户配额与用量计量：调用次数 + token 双维预检，内存或可选本机 SQLite 后端，骨架非生产多租户）、`identity`（ApiKey→租户/角色/操作人内存映射骨架，无注册登录/密码哈希/权限拦截/Key 轮换）、`ledger`（DSN 判定与 SQLite 连接缓存工厂）、`request_ctx`（请求级租户/身份上下文 contextvar）、`cache`（`CacheStore` 协议 + 内存 TTL 惰性过期骨架，未接外置 Redis/KV）、`server_stdio`（FastMCP stdio 薄封装）、`server_http`（Streamable HTTP + healthz + 可选 Bearer；工具注册集中在 `create_mcp()` 工厂，stdio 用单例、HTTP 每次独立实例）。规则事实源为**核心包 `rules/rules.v1.json` ＋ 行业插件包 `rules/plugins/*.json`**（核心 v1.7：18 规则/37 替换，其中 3 条翡翠规则以 `industry:jadeite` scope 隔离内置在核心包；食品、化妆品为外部插件包，各 3 规则/8 替换，聚合 24 规则/52 替换），由 `rules_store` 启动时聚合加载、逐包校验、行业隔离，Python 与未来 TS/Cloudflare 运行时共用同一份 JSON；根 `server.py` 只是保持向后兼容的薄 shim。新增/修改规则与用例的流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-## Coverage（核心规则 v1.6 ＋ 行业插件 v1.0）
+## Coverage（核心规则 v1.7 ＋ 行业插件 v1.0）
 - 《广告法》第9条 绝对化用语；第17条 医疗/功效；第25/28条 投资承诺与虚假宣传；《反不正当竞争法》；价格欺诈。
 - 平台：抖音、快手、视频号小店、淘宝直播（站外导流、私下交易、刷单、好评返现、拍A发B）。
 - 行业（按 `industry` 选择）：翡翠/玉石 `jadeite`（内置核心包，scope 隔离：保真、A货/证书复检、赌涨捡漏、种水夸饰、养生开光）；食品/保健食品 `food`、化妆品 `cosmetics`（外部插件包，见 `rules/plugins/`：疾病治疗宣称、功效安全性断言、医疗代言与健康恐惧；药妆/医疗作用、速效与安全性断言、贬低同类）；其他行业用 `general`（默认）。合规表述刻意放行：保健食品备案目录内功能＋“本品不能代替药物”、化妆品普通功效与祛斑美白/防晒等注册特证功效、“敏感肌/祛痘/修护屏障/提亮”等肤质妆效。

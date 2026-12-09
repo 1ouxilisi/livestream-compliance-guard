@@ -29,6 +29,7 @@
 ```bash
 python evals/run_evals.py              # 零依赖；规则门禁，刷新 reports/BENCHMARK.md
 python evals/run_variant_baseline.py   # 零依赖；纯规则层变体/红队基线，刷新 reports/VARIANT_BASELINE.md
+python evals/run_real_baseline.py      # 零依赖；真实公开话术基线，刷新 reports/REAL_BASELINE.md
 python scripts/run_llm_evals.py        # 配 key 在线；单模型主备快照，刷新 reports/LLM_EVAL.md
 python scripts/run_model_crosscheck.py # 配 key 在线；双模型交叉对比，刷新 reports/MODEL_CROSSCHECK.md
 
