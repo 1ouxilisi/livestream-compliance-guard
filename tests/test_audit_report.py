@@ -21,7 +21,7 @@ def test_brief_report_has_actionable_sections():
         contact="微信：test-wechat",
     )
     assert "话术体检（简版）" in doc
-    assert "先改这 3 句" in doc
+    assert "先改这 2 句" in doc
     assert "改法：" in doc
     assert "方法与边界" in doc
     assert "微信：test-wechat" in doc

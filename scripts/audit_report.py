@@ -217,6 +217,7 @@ def build_brief_report(sentences: list[str], industry: str, platform: str,
         key=lambda x: (RANK[x[1]["risk_level"]], x[1]["count"]),
         reverse=True,
     )[:3]
+    heading = f"先改这 {len(ranked)} 句" if ranked else "先改这几句"
 
     brief_fix = {
         "绝对化用语": "删掉“最/第一/国家级/顶级”等绝对化表述，改成可举证的客观描述",
@@ -275,12 +276,12 @@ def build_brief_report(sentences: list[str], industry: str, platform: str,
         f"<div class='meta'>生成日期 {today} · 规则 {esc(rules_meta['version'])} · "
         f"行业 {esc(industry)} · 平台 {esc(platform)}</div>",
         "<div class='summary'>",
-        f"<div class='box risk'><span>整体风险</span><b style='color:{LEVEL_COLOR[worst]}'>"
-        f"{esc(LEVEL_CN[worst])}</b></div>",
+        f"<div class='box{' risk' if worst == 'high' else ''}'><span>整体风险</span>"
+        f"<b style='color:{LEVEL_COLOR[worst]}'>{esc(LEVEL_CN[worst])}</b></div>",
         f"<div class='box'><span>需改条数</span><b>{len(risky)} / {len(sentences)}</b></div>",
         f"<div class='box'><span>命中问题</span><b>{total_hits}</b></div>",
         "</div>",
-        "<h2>先改这 3 句</h2>",
+        f"<h2>{heading}</h2>",
         *items,
         "<h2>问题类型</h2>",
         *(bars or ["<p class='meta'>暂无命中。</p>"]),
