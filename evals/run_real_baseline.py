@@ -16,6 +16,7 @@
 """
 from __future__ import annotations
 
+import argparse
 import datetime
 import json
 import sys
@@ -32,9 +33,9 @@ RANK = server.SEV_ORDER
 LEVEL_CN = {"clean": "未见违规", "low": "提示", "medium": "中风险", "high": "高危"}
 
 
-def load():
+def load(path):
     out = []
-    for line in CASES.read_text(encoding="utf-8").splitlines():
+    for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
             out.append(json.loads(line))
@@ -42,7 +43,13 @@ def load():
 
 
 def main() -> int:
-    cases = load()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cases", default=str(CASES))
+    ap.add_argument("--out", default=str(REPORT))
+    ap.add_argument("--title", default="REAL_BASELINE · 真实公开话术规则层基线")
+    args = ap.parse_args()
+    cases = load(Path(args.cases))
+    report = Path(args.out)
     rows = []
     for c in cases:
         res = server.detect(c["text"], c.get("industry", "jadeite"), c.get("platform", "douyin"))
@@ -70,12 +77,13 @@ def main() -> int:
 
     today = datetime.date.today().isoformat()
     lines = [
-        "# REAL_BASELINE · 真实公开话术规则层基线",
+        f"# {args.title}",
         "",
         f"- 生成日期：{today}",
         "- 数据：`evals/cases/real_jadeite.jsonl`，抖音公开视频 ASR，人工拆句/脱敏/标注。",
         "- 口径：高危必须拦到 high；干净必须判 clean；low/medium 不允许被拔高（过度告警）。",
         "- 这不是“漂亮报告”：它专门记录规则在真实口播上的漏检。",
+        "- 注意：本报告是规则回归结果；若该数据集参与过补词，则不是盲测。100% 只表示这批样本已被覆盖，不代表新直播间泛化。",
         "",
         f"- **样本数：{len(rows)} 条**（high {len(high)} / medium {len(medium)} / low {len(midlow)-len(medium)} / clean {len(clean)}）",
         f"- **高危召回：{pct(hi_ok, len(high))}**",
@@ -125,8 +133,12 @@ def main() -> int:
         "> 标注为人工保守口径，存在主观判断；用途是发现规则缺口，不作为法律结论。",
         "",
     ]
-    REPORT.write_text("\n".join(lines), encoding="utf-8")
-    print(f"[OK] 已写出 {REPORT.relative_to(ROOT)}")
+    report.write_text("\n".join(lines), encoding="utf-8")
+    try:
+        rel = report.resolve().relative_to(ROOT)
+    except ValueError:
+        rel = report
+    print(f"[OK] 已写出 {rel}")
     return 0
 
 

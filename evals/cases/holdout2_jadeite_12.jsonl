@@ -1,0 +1,12 @@
+{"id": "holdout2-001", "text": "这条视频价值可能是在七位数往上。", "industry": "jadeite", "platform": "douyin", "expect_risk": "high", "source": "https://www.iesdouyin.com/share/video/7651166088377535754", "note": "价值/七位数断言"}
+{"id": "holdout2-002", "text": "它真的很漏。", "industry": "jadeite", "platform": "douyin", "expect_risk": "high", "source": "https://www.iesdouyin.com/share/video/7235839435672161595", "note": "“漏”=捡漏诱导"}
+{"id": "holdout2-003", "text": "这个颜色真的没谁了。", "industry": "jadeite", "platform": "douyin", "expect_risk": "high", "source": "https://www.iesdouyin.com/share/video/7235839435672161595", "note": "“没谁了”绝对化"}
+{"id": "holdout2-004", "text": "目前来看种水不错。", "industry": "jadeite", "platform": "douyin", "expect_risk": "medium", "source": "https://www.iesdouyin.com/share/video/7651166088377535754", "note": "种水判断"}
+{"id": "holdout2-005", "text": "它的种水色是非常的漂亮的。", "industry": "jadeite", "platform": "douyin", "expect_risk": "medium", "source": "https://www.iesdouyin.com/share/video/7641524460247420169", "note": "种水色评价"}
+{"id": "holdout2-006", "text": "这个石头就属于满色的状态。", "industry": "jadeite", "platform": "douyin", "expect_risk": "medium", "source": "https://www.iesdouyin.com/share/video/7641524460247420169", "note": "满色品级断言"}
+{"id": "holdout2-007", "text": "这个种更透。", "industry": "jadeite", "platform": "douyin", "expect_risk": "medium", "source": "https://www.iesdouyin.com/share/video/7036683766449900808", "note": "种水比较"}
+{"id": "holdout2-008", "text": "这个其实说大万都是OK的了。", "industry": "jadeite", "platform": "douyin", "expect_risk": "medium", "source": "https://www.iesdouyin.com/share/video/7235839435672161595", "note": "价值判断"}
+{"id": "holdout2-009", "text": "起杠味了。", "industry": "jadeite", "platform": "douyin", "expect_risk": "medium", "source": "https://www.iesdouyin.com/share/video/7235839435672161595", "note": "起杠/刚性术语"}
+{"id": "holdout2-010", "text": "这个应该就是在你的预算之内就要戴大的。", "industry": "jadeite", "platform": "douyin", "expect_risk": "low", "source": "https://www.iesdouyin.com/share/video/7036683766449900808", "note": "购买建议"}
+{"id": "holdout2-011", "text": "买翡翠它就没有漏可以捡，永远都是一分钱一分货。", "industry": "jadeite", "platform": "douyin", "expect_risk": "clean", "source": "https://www.iesdouyin.com/share/video/7600991897356449003", "note": "反诈提醒"}
+{"id": "holdout2-012", "text": "这个多少钱？", "industry": "jadeite", "platform": "douyin", "expect_risk": "clean", "source": "https://www.iesdouyin.com/share/video/7036683766449900808", "note": "询价"}

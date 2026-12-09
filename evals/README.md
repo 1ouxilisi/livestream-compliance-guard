@@ -51,3 +51,7 @@ python scripts/summarize_promptfoo.py                       # 汇总成 reports/
 - `deepteam.config.example.json`：DeepTeam（`pip install deepeval`）配置骨架，OWASP LLM Top10 映射，产出 `reports/SECURITY.md`。
 - 深度多轮可再加微软 **PyRIT**、模型级广度扫描用 **Garak**；二者属重型依赖，不进 stdlib 主仓，建议隔离环境运行。
 - redteam.jsonl 里的拆字/emoji 用例预期会绕过纯规则层——这正是 LLM 语义层 + 输入归一化存在的理由，也是你对外讲"规则是硬底线、LLM 补变体"的证据。
+- `cases/holdout_jadeite_20.jsonl`：第一组 20 条盲测（8 high / 8 medium / 2 low / 2 clean），v1.9 起转为回归集。
+- `cases/holdout2_jadeite_12.jsonl`：第二组 12 条盲测（3 high / 6 medium / 1 low / 2 clean），v1.10 后转为回归集。
+- `reports/GENERALIZATION.md`：同集调参与两轮盲测的结果对比、过拟合结论与对外口径。
+

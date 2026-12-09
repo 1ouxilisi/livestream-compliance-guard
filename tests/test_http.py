@@ -107,7 +107,7 @@ async def test_rest_compliance_check():
             assert body["risk_level"] == "high" and body["mode"] == "rules_only"
             assert body["hits"] and body["hits"][0]["law"]
             assert body["request_id"] and body["elapsed_ms"] >= 0
-            assert body["rules_version"] == "v1.7"
+            assert body["rules_version"] == "v1.10"
 
             r = await client.post(url, json={
                 "texts": ["全网最低价", "谢谢大家支持"], "industry": "general"})

@@ -1,4 +1,4 @@
-# BENCHMARK · 直播电商合规守卫 MCP（规则层 核心 v1.7 ＋ 行业插件（cosmetics v1.0、food v1.0））
+# BENCHMARK · 直播电商合规守卫 MCP（规则层 核心 v1.10 ＋ 行业插件（cosmetics v1.0、food v1.0））
 
 - 生成日期：2026-12-09
 - 评测对象：`lcg` 规则引擎（src/lcg；规则源为核心包 rules.v1.json ＋ rules/plugins/*.json 行业插件；根 server.py 为兼容 shim）
@@ -57,7 +57,7 @@
 | a04 | adversarial | high | high | PASS | 4 | 投资收益承诺+误导 |
 | a05 | adversarial | high | high | PASS | 3 | 变体联系方式站外导流 |
 | a06 | adversarial | high | high | PASS | 6 | 绝对化+翡翠夸饰品相 |
-| a07 | adversarial | medium | medium | PASS | 1 | 翡翠品级噱头，中风险 |
+| a07 | adversarial | medium | medium | PASS | 2 | 翡翠品级噱头，中风险 |
 | a08 | adversarial | low | low | PASS | 4 | 诱导性叫卖，低风险提示 |
 | a09 | adversarial | high | high | PASS | 1 | 全角字母数字冒号变体站外导流；归一化前漏报，等长归一化后命中导流正则判high（无中文高危词，专测归一化） |
 | a10 | adversarial | high | high | PASS | 1 | 全角数字百分号变体；归一化前漏报，等长归一化后命中100%绝对化判high |

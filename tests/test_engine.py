@@ -186,10 +186,10 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # 核心包规则：v1.7 增补真实口播变体（大赚/大涨/库存不足/品级断言等），18 规则 / 37 替换
-    assert m["version"] == "v1.7"
+    # v1.10：按 100 条真实话术与两轮盲测补通用模式，18 规则 / 73 替换
+    assert m["version"] == "v1.10"
     assert m["core_rule_count"] == 18
-    assert m["core_replacement_count"] == 37
+    assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件
     pkgs = {p["package"]: p for p in m["packages"]}
     assert set(pkgs) == {"food", "cosmetics"}
@@ -197,8 +197,8 @@ def test_rules_store_counts():
     extra_repl = sum(p["replacement_count"] for p in m["packages"])
     assert extra_repl == 16  # 食品/化妆品两个包文件内各 8 条替换
     assert len(rules_store.all_rules()) == 18 + extra_rules
-    # 替换表按词聚合去重：两包共用“无副作用”同一条中性替换，全局 52（37+8+8-1）
-    assert len(rules_store.replacements()) == m["replacement_count"] == 52
+    # 替换表按词聚合去重：两包共用“无副作用”同一条中性替换，全局 88（73+8+8-1）
+    assert len(rules_store.replacements()) == m["replacement_count"] == 88
     # 通用行业不应激活翡翠专属规则
     cats_general = {r["category"] for r in rules_store.active_rules("general", "taobao")}
     assert "翡翠-术语提示" not in cats_general
