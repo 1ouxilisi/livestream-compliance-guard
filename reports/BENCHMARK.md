@@ -1,4 +1,4 @@
-# BENCHMARK · 直播电商合规守卫 MCP（规则层 核心 v1.10 ＋ 行业插件（cosmetics v1.0、food v1.0））
+# BENCHMARK · 直播电商合规守卫 MCP（规则层 核心 v1.11 ＋ 行业插件（cosmetics v1.0、food v1.0））
 
 - 生成日期：2026-12-09
 - 评测对象：`lcg` 规则引擎（src/lcg；规则源为核心包 rules.v1.json ＋ rules/plugins/*.json 行业插件；根 server.py 为兼容 shim）

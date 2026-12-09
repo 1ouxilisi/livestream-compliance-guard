@@ -1,4 +1,4 @@
-# REAL_BASELINE · 真实公开话术规则层基线
+# 100 条真实语料基线
 
 - 生成日期：2026-12-09
 - 数据：`evals/cases/real_jadeite.jsonl`，抖音公开视频 ASR，人工拆句/脱敏/标注。

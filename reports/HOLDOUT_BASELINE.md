@@ -1,4 +1,4 @@
-# HOLDOUT_BASELINE · 20条首轮盲测（后转为回归集）
+# 第一组 20 条盲测
 
 - 生成日期：2026-12-09
 - 数据：`evals/cases/real_jadeite.jsonl`，抖音公开视频 ASR，人工拆句/脱敏/标注。

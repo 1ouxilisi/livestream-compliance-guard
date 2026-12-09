@@ -37,6 +37,21 @@ def test_jadeite_compliant_is_low_only():
     assert all(h["severity"] == "low" for h in r["hits"])
 
 
+def test_v111_investment_and_engagement_variants():
+    """v1.11：自查页暴露的两类常见口语漏检。"""
+    r = engine.detect("现在入手，明年至少涨一倍", "jadeite", "douyin")
+    assert r["risk_level"] == "high"
+    assert any(h["category"] == "翡翠-升值/捡漏诱导" for h in r["hits"])
+
+    r = engine.detect("喜欢的老铁扣 1", "jadeite", "douyin")
+    assert r["risk_level"] == "high"
+    assert any(h["category"] == "诱导互动" for h in r["hits"])
+
+    # 不误伤普通描述
+    normal = engine.detect("这个手镯戴了三年，颜色没怎么变", "jadeite", "douyin")
+    assert normal["risk_level"] != "high"
+
+
 # ---------- shim 同一性（向后兼容）----------
 def test_shim_reexports_same_engine():
     assert server.detect is engine.detect
@@ -186,8 +201,8 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # v1.10：按 100 条真实话术与两轮盲测补通用模式，18 规则 / 73 替换
-    assert m["version"] == "v1.10"
+    # v1.11：补“涨X倍/涨X%”“老铁扣1”两类通用口语变体；18 规则 / 73 替换
+    assert m["version"] == "v1.11"
     assert m["core_rule_count"] == 18
     assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件

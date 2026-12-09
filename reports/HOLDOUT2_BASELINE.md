@@ -1,4 +1,4 @@
-# HOLDOUT2_BASELINE · 12条第二组盲测
+# 第二组 12 条盲测
 
 - 生成日期：2026-12-09
 - 数据：`evals/cases/real_jadeite.jsonl`，抖音公开视频 ASR，人工拆句/脱敏/标注。
