@@ -7,9 +7,9 @@
 
 > 仓库地址：`github.com/1ouxilisi/livestream-compliance-guard`；CI 徽章在仓库公开并由 GitHub Actions 跑通后对外显示。
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/1ouxilisi/livestream-compliance-guard)
+**在线 API（中国大陆可直连）**：`https://lcg-demo-production.up.railway.app`
 
-> 一键部署会读根目录 `render.yaml`；在 Render 后台填 `LCG_BEARER_TOKEN`、`LCG_PAYPAL_LINK`、`LCG_WECHAT_QR`、`LCG_KEYS_JSON` 四个环境变量。
+> 已验证 `GET /healthz` → 200、`GET /pricing` → 200、`POST /v1/compliance/check` → 200（规则数 24）。公网演示 Key 仅用于验收，正式 Key 人工签发；不要把 Key 写进前端或仓库。
 
 ## 30 秒看懂 / At a glance
 
@@ -116,7 +116,7 @@ MCP 客户端配置（示例）：
 远程模式另提供生产 REST 接口（纯规则，Bearer 与配额复用同一中间件）：
 
 ```bash
-curl -s http://127.0.0.1:8000/v1/compliance/check \
+curl -s https://lcg-demo-production.up.railway.app/v1/compliance/check \
   -H "Authorization: Bearer sk-xxx" -H "Content-Type: application/json" \
   -d '{"text":"全网最低价，最后一天","industry":"general","platform":"douyin"}'
 ```

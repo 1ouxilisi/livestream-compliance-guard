@@ -58,3 +58,10 @@ docs/GIG_*.md
 docs/REMOTE_LISTING.md
 docs/MCP_MARKETPLACE.md
 
+
+# ===== 本地隧道/临时进程产物 =====
+*.exe
+*.pid
+health.out
+server.out.log
+server.err.log

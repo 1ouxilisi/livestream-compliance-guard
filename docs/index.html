@@ -71,6 +71,8 @@ a{color:var(--acc)}
     <a class="btn" href="./sample-audit.html">看一份体检报告样例</a>
     <a class="btn" href="./sample-audit-brief.html">看一页简版</a>
     <a class="btn" href="./sandbox.html">直播仿真沙盘</a>
+    <a class="btn" href="https://lcg-demo-production.up.railway.app/pricing">看定价 / 买 Key</a>
+    <a class="btn" href="https://lcg-demo-production.up.railway.app/demo">在线试一句</a>
     <a class="btn" href="https://github.com/1ouxilisi/livestream-compliance-guard">GitHub 仓库</a>
     <a class="btn" href="https://github.com/1ouxilisi/livestream-compliance-guard/releases/tag/v0.11.0">v0.11.0 Release</a>
   </div>
@@ -87,11 +89,11 @@ a{color:var(--acc)}
 
   <h2>快速接入</h2>
   <pre><code>pip install "git+https://github.com/1ouxilisi/livestream-compliance-guard@v0.11.0"</code></pre>
-  <pre><code>curl -s http://127.0.0.1:8000/v1/compliance/check \
+  <pre><code>curl -s https://lcg-demo-production.up.railway.app/v1/compliance/check \
   -H "Authorization: Bearer $LCG_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"text":"原价999现价99，仅此一次","industry":"general","platform":"douyin"}'</code></pre>
-  <p class="note">默认行业为 <code>general</code>；翡翠/食品/化妆品需显式传入。MCP 侧共 6 个工具，接口字段见仓库 <code>docs/TOOL_SCHEMA.md</code>。</p>
+  <p class="note">在线 API 基址 <code>https://lcg-demo-production.up.railway.app</code>；默认行业为 <code>general</code>，翡翠/食品/化妆品需显式传入。MCP 侧共 6 个工具，接口字段见仓库 <code>docs/TOOL_SCHEMA.md</code>。</p>
 
   <h2>边界</h2>
   <ul>

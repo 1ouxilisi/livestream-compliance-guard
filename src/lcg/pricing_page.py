@@ -16,6 +16,17 @@ _GITHUB = "https://github.com/1ouxilisi/livestream-compliance-guard"
 _DEMO = "https://1ouxilisi.github.io/livestream-compliance-guard/"
 
 
+def _public_base() -> str:
+    """对外 API 基址：优先显式配置，其次 PaaS 注入域名，最后回退 Railway 演示域名。"""
+    explicit = (os.environ.get("LCG_PUBLIC_BASE_URL") or "").strip()
+    if explicit:
+        return explicit.rstrip("/")
+    railway = (os.environ.get("RAILWAY_PUBLIC_DOMAIN") or "").strip()
+    if railway:
+        return "https://" + railway
+    return "https://lcg-demo-production.up.railway.app"
+
+
 def _pay_url(base: str, plan) -> str:
     """PayPal.Me 支持 /金额+币种；其他收款链接原样返回，由买家备注套餐。"""
     if plan.price_cny <= 0:
@@ -63,14 +74,13 @@ def render_pricing_html() -> str:
     else:
         pay = ''
     if paypal and (alipay or wechat):
-        payment_step = "Pay the exact amount via PayPal or the QR code below."
+        payment_step = "点套餐按钮付款，或用下方二维码支付；金额与套餐价一致。"
     elif paypal:
-        payment_step = ("Click the plan button and pay the exact amount "
-                        "(PayPal also accepts credit/debit cards without an account).")
+        payment_step = "点套餐按钮，按显示金额付款（PayPal 也支持无账号的信用卡/借记卡）。"
     elif alipay or wechat:
-        payment_step = "Click the plan button, scan the QR code below, and enter the exact amount."
+        payment_step = "点套餐按钮，扫下方二维码，手动输入与套餐一致的金额。"
     else:
-        payment_step = "Open an issue to request a key."
+        payment_step = "开一个 issue 申请 Key。"
     qr_block = ""
     if alipay or wechat:
         qr_block = f"""
@@ -82,7 +92,7 @@ def render_pricing_html() -> str:
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API pricing — Livestream Compliance Guard</title>
+<title>接口定价 — 直播合规守卫</title>
 <style>
  body{{margin:0;background:#0e1116;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
  .wrap{{max-width:920px;margin:0 auto;padding:48px 24px}}
@@ -102,19 +112,21 @@ def render_pricing_html() -> str:
  footer{{margin-top:32px;color:#6e7681;font-size:13px}}
  a{{color:#58a6ff}}
 </style></head><body><div class="wrap">
-<h1>API pricing</h1>
-<p class="sub">Deterministic compliance checks for live-commerce scripts. Rules-only; no LLM key required.</p>
+<h1>接口定价</h1>
+<p class="sub">直播话术 / 商品标题 / 客服回复的确定性合规检测。纯规则，无需 LLM Key，单次 P95 约 10ms。</p>
 <div class="grid">{''.join(cards)}</div>{qr_block}
 <div class="steps">
- <strong>How to get a key</strong>
+ <strong>API 基址</strong>
+ <p class="desc"><code>{_public_base()}</code> · <code>POST /v1/compliance/check</code> · Bearer Key</p>
+ <strong>怎么拿到 Key</strong>
  <ol>
   <li>{payment_step}</li>
-  <li>Open a <a href="{issue_url}">GitHub issue</a> titled “API key request” with your transaction ID and plan.</li>
-  <li>You receive a key within 24 hours; usage is metered per key; credits do not expire.</li>
+  <li>付款后开 <a href="{issue_url}">GitHub issue</a>，标题写 “API key request”，附交易号/截图和套餐名。</li>
+  <li>24 小时内人工发 Key；按 Key 计次，额度不按月清零。</li>
  </ol>
  {pay}
 </div>
-<p class="steps">Free tier: create an issue with your use case and get 100 calls, one-time.<br>
+<p class="steps">免费额度：开 issue 说明用途，人工发 100 次试用 Key（一次性）。<br>
 Docs and source: <a href="{_GITHUB}">{_GITHUB}</a> · <a href="{_DEMO}">live demo</a></p>
-<footer>Risk hints only; not legal advice. No “guaranteed approval”. Keys are secrets: never commit them.</footer>
+<footer>结果只是风险提示，不构成法律意见；不承诺“包过审”。Key 是密钥，不要写进前端或提交到仓库。</footer>
 </div></body></html>"""
