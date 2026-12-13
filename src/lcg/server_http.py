@@ -11,7 +11,8 @@ lcg.server_http —— 远程 MCP（Streamable HTTP）入口，含健康检查�
   停用 / 未注册返回 403、调用次数超额返回 429；放行后记一次 calls，pipeline 结束回填
   LLM token 用量（存储由 ``LCG_STORE_DSN`` 选择内存 / SQLite）。不做账号注册 / 登录 /
   角色体系，也不做按租户词库 / 数据隔离，见 ``docs/DEPLOYMENT.md``。
-- 监听：``LCG_HTTP_HOST``（默认 0.0.0.0）、``LCG_HTTP_PORT``（默认 8000）。
+- 监听：``LCG_HTTP_HOST``（默认 0.0.0.0）；端口优先读 PaaS 注入的 ``PORT``，
+  其次 ``LCG_HTTP_PORT``（默认 8000）。
 
 运行：
     pip install ".[http]"          # 或 pip install uvicorn
@@ -430,12 +431,16 @@ def build_app(token: "str | list[str] | None" = None,
     return app
 
 
+def http_port() -> int:
+    """PaaS 注入的 PORT 优先；本地退回 LCG_HTTP_PORT，最后 8000。"""
+    return int(os.environ.get("PORT") or os.environ.get("LCG_HTTP_PORT") or "8000")
+
+
 def run() -> None:
     import uvicorn
 
     host = os.environ.get("LCG_HTTP_HOST", "0.0.0.0")
-    port = int(os.environ.get("LCG_HTTP_PORT", "8000"))
-    uvicorn.run(build_app(), host=host, port=port, log_level="info")
+    uvicorn.run(build_app(), host=host, port=http_port(), log_level="info")
 
 
 if __name__ == "__main__":

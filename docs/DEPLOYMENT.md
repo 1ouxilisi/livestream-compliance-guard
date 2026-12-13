@@ -41,7 +41,7 @@
 | `LCG_ALIPAY_QR` / `LCG_WECHAT_QR` | 支付宝 / 微信收款码图片的公网 URL；设置后 `/pricing` 展示扫码付款区，买家手动输入金额 | 空 |
 | `LCG_IDENTITY_DSN` | 身份 Key 映射存储：空 = 进程内存；文件路径 = 本机 SQLite 落盘；`:memory:` = SQLite 内存库 | 空（内存） |
 | `LCG_STORE_DSN` | 配额 / 用量存储：空 = 进程内存；文件路径 = 本机 SQLite 落盘；`:memory:` = SQLite 内存库 | 空（内存） |
-| `LCG_HTTP_HOST` / `LCG_HTTP_PORT` | HTTP 监听地址 / 端口 | `0.0.0.0` / `8000` |
+| `LCG_HTTP_HOST` / `PORT` / `LCG_HTTP_PORT` | HTTP 监听地址；端口优先读 PaaS 注入的 `PORT`（Render 默认 10000），其次 `LCG_HTTP_PORT` | `0.0.0.0` / - / `8000` |
 | `LCG_AUDIT_LOG` | 审计留痕路径：`.jsonl`/`.json`/普通路径 = JSONL 文本；`.db`/`.sqlite`/`.sqlite3` 或 `:memory:` = SQLite；不设置则不落盘 | 空（关闭） |
 | `LCG_AUDIT_REDACT` | `1` 时审计不记录原始话术，仅留长度与截断命中片段 | `0` |
 | `LCG_FEEDBACK_LOG` | 反馈留痕路径，后端分流同 `LCG_AUDIT_LOG`；不设置则不落盘 | 空（关闭） |

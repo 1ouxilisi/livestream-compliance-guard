@@ -10,8 +10,7 @@ services:
     healthCheckPath: /healthz
     autoDeploy: true
     envVars:
-      - key: LCG_HTTP_PORT
-        value: "8000"
+      # Render 会注入 PORT（默认 10000）；应用已优先读取 PORT，不要写死 LCG_HTTP_PORT。
       # 公开演示不需要模型 key：/demo/analyze 固定走规则层，不会被刷出 token 成本。
       # 想同时开放 /mcp 时才在 Render 后台填这个 Secret，别写进仓库。
       - key: LCG_BEARER_TOKEN

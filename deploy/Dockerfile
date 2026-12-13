@@ -23,7 +23,7 @@ EXPOSE 8000
 
 # 免鉴权探活 /healthz；公网务必用环境变量 LCG_BEARER_TOKEN 注入令牌（平台 Secret，不写进镜像）
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=5).status==200 else 1)"
+  CMD ["python", "deploy/healthcheck.py"]
 
 # 常驻远程 MCP：MCP 端点 /mcp，探活 /healthz
 #   docker build -f deploy/Dockerfile -t lcg .
