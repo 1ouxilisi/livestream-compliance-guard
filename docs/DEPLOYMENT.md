@@ -15,7 +15,7 @@
 ## 2. 当前架构边界（现状，勿过度承诺）
 
 - **单进程**：LLM 语义缓存、调用预算为进程内单例（`pipeline._GLOBAL_JUDGE`），重启即清空；多实例间不共享。
-- **账号体系为单进程骨架**：HTTP 层支持多个共享访问 Key（`LCG_BEARER_TOKEN` 单值兼容 / `LCG_BEARER_TOKENS` 逗号分隔）；`lcg.identity` 提供 `ApiKey` → 租户 / 角色 / 操作人映射与停用/最近使用记录，默认进程内存，可选本机 SQLite 持久化后端（`LCG_IDENTITY_DSN`，落盘重启不丢）。角色 `admin` / `operator` / `viewer` 映射到 `read/write/admin` 动作，6 个工具入口按动作做薄门禁，越权抛 `PermissionError`；Key→角色可经 `LCG_KEY_ROLES` 注入。仍没有用户注册 / 登录 / 密码哈希、Key 签发轮换、对接外部身份服务；身份库为单进程持久化，不跨进程共享。`lcg.tenant` 提供进程内存实现与可选本机 SQLite 后端，不做跨进程隔离。
+- **账号体系为单进程骨架**：HTTP 层支持多个共享访问 Key（`LCG_BEARER_TOKEN` 单值兼容 / `LCG_BEARER_TOKENS` 逗号分隔）；`lcg.identity` 提供 `ApiKey` → 租户 / 角色 / 操作人映射与停用/最近使用记录，默认进程内存，可选本机 SQLite 持久化后端（`LCG_IDENTITY_DSN`，落盘重启不丢）。角色 `admin` / `operator` / `viewer` 映射到 `read/write/admin` 动作，6 个工具入口按动作做薄门禁，越权抛 `PermissionError`；Key→角色可经 `LCG_KEY_ROLES` 注入。仍没有用户注册 / 登录 / 密码哈希、Key 自动轮换、对接外部身份服务；已提供手工签发 CLI（`scripts/issue_key.py`）与 `/pricing` 页，Key 台账为本地 JSON（0600），无自动扣费。身份库为单进程持久化，不跨进程共享。`lcg.tenant` 提供进程内存实现与可选本机 SQLite 后端，不做跨进程隔离。
 - **留痕为本地文件**：审计（`lcg.audit`）与反馈（`lcg.feedback`）默认关闭，启用后写本地 JSONL；配额 / 用量可选落本机 SQLite；无外置数据库、无远程汇聚。
 - **文本输入**：`lcg.ingest` / `lcg.sources` 归一上游 ASR / OCR / 字幕 / 表格产出的文本片段；本服务不做 ASR 语音识别、不做 OCR 图像识别。`lcg.sources` 定义了输入源协议与 `Recognizer` 识别适配器协议及内存桩，均不发起真实网络调用；真实识别后端由部署方接入。
 - **规则与代码同仓**：词库为仓库内 JSON，更新需随版本发布或重新部署；暂无在线热更新控制台。
@@ -35,6 +35,9 @@
 | `LCG_BEARER_TOKENS` | HTTP 多 Key，逗号分隔；与 `LCG_BEARER_TOKEN` 合并生效 | 空 |
 | `LCG_KEY_TENANTS` | Key→租户映射，逗号分隔 `key=tenant_id`；鉴权通过后按映射记请求级调用次数；未映射 Key 不计费 | 空（不映射） |
 | `LCG_KEY_ROLES` | Key→角色映射，逗号分隔 `key=role`（`viewer`/`operator`/`admin`）；鉴权通过后按角色做工具动作门禁；未配置则上下文不带角色，按未鉴权放行 | 空（不带角色） |
+| `LCG_KEYS_FILE` | 手工签发的 API Key 台账 JSON；启动时加载并注册租户；文件权限应为 0600 且不进仓库 | `data/api_keys.json` |
+| `LCG_KEYS_JSON` | 与 `LCG_KEYS_FILE` 同格式的台账 JSON；用于无持久盘的 PaaS，启动时与文件合并（按 Key 去重） | 空 |
+| `LCG_PAYPAL_LINK` | `/pricing` 页展示的收款链接；不设置则页面提示未配置 | 空 |
 | `LCG_IDENTITY_DSN` | 身份 Key 映射存储：空 = 进程内存；文件路径 = 本机 SQLite 落盘；`:memory:` = SQLite 内存库 | 空（内存） |
 | `LCG_STORE_DSN` | 配额 / 用量存储：空 = 进程内存；文件路径 = 本机 SQLite 落盘；`:memory:` = SQLite 内存库 | 空（内存） |
 | `LCG_HTTP_HOST` / `LCG_HTTP_PORT` | HTTP 监听地址 / 端口 | `0.0.0.0` / `8000` |
@@ -47,6 +50,7 @@
 ## 4. 生产自托管建议（落地前核对）
 
 - **鉴权**：公网部署务必设置 `LCG_BEARER_TOKEN` 或 `LCG_BEARER_TOKENS`；置于反向代理 / 网关之后，由网关负责 TLS 与限流。多 Key 仅为静态共享凭证，不等同账号体系。
+- **付费 Key**：用 `python scripts/issue_key.py --plan starter --name "team" --dsn data/tenants.db` 签发；把 `LCG_KEYS_FILE` 与 `LCG_STORE_DSN` 指向持久卷上的同一份数据，重启后额度与 Key 才不丢。免费 PaaS 的临时文件系统会丢 Key，首单阶段可接受“重启后重签”，但要在定价页说明。
 - **密钥**：模型 key 只通过环境变量或平台 Secret 注入；不要写进仓库、日志或审计文本。
 - **降级预期**：无 key / 超时 / 超预算 / 脏返回时自动回退纯规则（`mode=rules_only`），服务不中断；上线前确认纯规则结果可接受。
 - **留痕与隐私**：开启审计前明确留存范围与期限；涉及主播口播原文时优先开启 `LCG_AUDIT_REDACT`。
@@ -60,8 +64,8 @@
 | 方向 | 现状基础 | 待补能力 |
 |---|---|---|
 | 多租户隔离 | `lcg.tenant` Tenant/配额骨架；内存或可选本机 SQLite；多共享 Key 与 Key→租户映射（请求级 calls 计数） | 租户身份、独立词库 / 插件包、数据与配置隔离、按租户配额 |
-| 账号与鉴权 | HTTP 多共享 Key 静态校验（Bearer 集合）；`LCG_KEY_TENANTS` 把 Key 映射到租户、`LCG_KEY_ROLES` 映射到角色；`lcg.identity` `ApiKey` → 租户/角色/操作人映射，内存或可选本机 SQLite（`LCG_IDENTITY_DSN`）；read/write/admin 动作矩阵 + 六工具薄门禁，越权抛 `PermissionError` | 用户/租户账号体系、注册登录与密码哈希、API Key 签发与轮换、对接外部身份服务；当前薄门禁为单进程骨架，不替代外部鉴权与审计 |
-| 配额与计费 | `lcg.tenant` 配额扣减与用量快照；内存 + 可选本机 SQLite；HTTP 按映射 Key 记请求级 calls，停用/未注册返回 403、次数超额返回 429；pipeline 结束把 LLM token 回填到归属租户 | 超额 token 的强制拦截、外置持久化计量、对接账单与套餐；单价配置化 |
+| 账号与鉴权 | HTTP 多共享 Key 静态校验（Bearer 集合）；`LCG_KEY_TENANTS` 把 Key 映射到租户、`LCG_KEY_ROLES` 映射到角色；`lcg.keys` 手工签发 `lcg_live_` Key 并写 0600 台账，启动时加载；`lcg.identity` `ApiKey` → 租户/角色/操作人映射，内存或可选本机 SQLite（`LCG_IDENTITY_DSN`）；read/write/admin 动作矩阵 + 六工具薄门禁，越权抛 `PermissionError` | 用户/租户账号体系、注册登录与密码哈希、Key 自动轮换与吊销、对接外部身份服务；当前薄门禁为单进程骨架，不替代外部鉴权与审计 |
+| 配额与计费 | `lcg.tenant` 配额扣减与用量快照；内存 + 可选本机 SQLite；HTTP 按映射 Key 记请求级 calls，停用/未注册返回 403、次数超额返回 429；`LCG_KEYS_FILE` 启动时注册套餐额度；`/pricing` 展示 Free/Starter/Pro | 自动扣费与账单、在线支付回调、Key 自动签发、外置持久化计量；当前为手工收款/手工签发 |
 | 存储 | 审计 / 反馈可选 JSONL 或本机 SQLite（按路径扩展名分流）；配额 / 用量可选本机 SQLite；`audit.query` / `feedback.query` 支持按行业 / 平台 / 类型 / 风险 / 操作人 / Key 过滤 | 外置数据库或对象存储、留存策略、跨进程共享、备份与归档 |
 | 无状态与扩展 | 进程内缓存 / 预算；`lcg.cache` `CacheStore` 协议与 `InMemoryCache`（可选 TTL，惰性过期） | 缓存与预算外置（Redis 等），实现 `CacheStore` 协议替换；支持多实例水平扩展 |
 | 规则运营 | 规则随版本发布；`rules/plugins/_*.json` 占位骨架 | 规则在线版本管理、灰度发布、命中反馈回流到规则评审流程 |

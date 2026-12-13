@@ -4,7 +4,14 @@ import os
 
 import pytest
 
-from lcg.keys import issue_key, load_records, register_tenant, tokens_and_mapping
+from lcg.keys import (
+    issue_key,
+    load_records,
+    merge_records,
+    records_from_env,
+    register_tenant,
+    tokens_and_mapping,
+)
 from lcg.plans import PLANS, get_plan
 from lcg.tenant import InMemoryQuotaStore
 
@@ -56,3 +63,20 @@ def test_tokens_and_mapping_are_consistent():
     assert tokens == {record.key}
     assert mapping == {record.key: record.tenant_id}
     os.remove(key_file)
+
+
+def test_env_ledger_is_loaded_and_deduplicated(monkeypatch):
+    payload = ('{"keys": [{"key": "lcg_live_env", "tenant_id": "t_env", '
+               '"plan": "free", "name": "env", "created_at": "2026-01-01"}]}')
+    monkeypatch.setenv("LCG_KEYS_JSON", payload)
+    records = records_from_env()
+    assert len(records) == 1
+    merged = merge_records(records, records)
+    assert len(merged) == 1
+    assert merged[0].tenant_id == "t_env"
+
+
+def test_bad_env_ledger_raises(monkeypatch):
+    monkeypatch.setenv("LCG_KEYS_JSON", "{not json")
+    with pytest.raises(ValueError):
+        records_from_env()

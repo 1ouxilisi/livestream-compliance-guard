@@ -41,12 +41,9 @@ def generate_key() -> str:
     return KEY_PREFIX + secrets.token_urlsafe(24)
 
 
-def load_records(path: str | os.PathLike[str] = DEFAULT_KEYS_FILE) -> list[KeyRecord]:
-    """读取台账；文件不存在或为空返回空列表，坏 JSON 抛 ValueError。"""
-    p = Path(path)
-    if not p.exists() or p.stat().st_size == 0:
-        return []
-    raw = json.loads(p.read_text(encoding="utf-8"))
+def records_from_json(raw_text: str) -> list[KeyRecord]:
+    """把台账 JSON（``{"keys": [...]}`` 或数组）解析为记录；坏 JSON 抛 ValueError。"""
+    raw = json.loads(raw_text)
     items = raw.get("keys", raw) if isinstance(raw, dict) else raw
     records: list[KeyRecord] = []
     for item in items:
@@ -60,6 +57,35 @@ def load_records(path: str | os.PathLike[str] = DEFAULT_KEYS_FILE) -> list[KeyRe
             created_at=str(item.get("created_at", "")),
         ))
     return records
+
+
+def load_records(path: str | os.PathLike[str] = DEFAULT_KEYS_FILE) -> list[KeyRecord]:
+    """读取台账；文件不存在或为空返回空列表，坏 JSON 抛 ValueError。"""
+    p = Path(path)
+    if not p.exists() or p.stat().st_size == 0:
+        return []
+    return records_from_json(p.read_text(encoding="utf-8"))
+
+
+def records_from_env(var: str = "LCG_KEYS_JSON") -> list[KeyRecord]:
+    """从环境变量读取台账 JSON（无持久盘的 PaaS 用它兜底）；空值返回空列表。"""
+    raw = (os.environ.get(var) or "").strip()
+    if not raw:
+        return []
+    return records_from_json(raw)
+
+
+def merge_records(*groups: Iterable[KeyRecord]) -> list[KeyRecord]:
+    """按 Key 去重合并；先出现的记录优先，避免 env 与文件重复注册。"""
+    seen: set[str] = set()
+    merged: list[KeyRecord] = []
+    for group in groups:
+        for record in group:
+            if record.key in seen:
+                continue
+            seen.add(record.key)
+            merged.append(record)
+    return merged
 
 
 def save_records(records: Iterable[KeyRecord],

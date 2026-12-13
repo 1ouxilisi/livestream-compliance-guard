@@ -30,7 +30,14 @@ from starlette.routing import Route
 
 from . import __version__, pipeline, request_ctx, rules_store
 from .demo_page import DEMO_HTML
-from .keys import DEFAULT_KEYS_FILE, load_records, register_tenant, tokens_and_mapping
+from .keys import (
+    DEFAULT_KEYS_FILE,
+    load_records,
+    merge_records,
+    records_from_env,
+    register_tenant,
+    tokens_and_mapping,
+)
 from .pricing_page import render_pricing_html
 from .server_stdio import create_mcp
 from .tenant import UsageMeter, quota_store_from_env
@@ -401,7 +408,10 @@ def build_app(token: "str | list[str] | None" = None,
     app.router.routes.insert(0, Route("/pricing", pricing_page, methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_PATH, demo_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))
-    key_records = load_records(os.environ.get("LCG_KEYS_FILE", DEFAULT_KEYS_FILE))
+    key_records = merge_records(
+        load_records(os.environ.get("LCG_KEYS_FILE", DEFAULT_KEYS_FILE)),
+        records_from_env(),
+    )
     store_meter = meter or UsageMeter(quota_store_from_env())
     for record in key_records:
         register_tenant(store_meter.store, record)
