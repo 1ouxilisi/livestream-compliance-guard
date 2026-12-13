@@ -46,6 +46,8 @@ def render_pricing_html() -> str:
         elif paypal:
             action = (f'<a class="mini" href="{html.escape(_pay_url(paypal, plan), quote=True)}" '
                       f'rel="noopener">Pay ¥{plan.price_cny}</a>')
+        elif alipay or wechat:
+            action = (f'<a class="mini" href="#pay">Pay ¥{plan.price_cny} · scan QR</a>')
         else:
             action = '<span class="mini muted">Payment link not configured</span>'
         cards.append(f"""
@@ -56,14 +58,23 @@ def render_pricing_html() -> str:
           <p class="desc">{html.escape(plan.description)}</p>
           {action}
         </article>""")
-    if not paypal:
+    if not paypal and not (alipay or wechat):
         pay = '<p class="note">Payment link is not configured on this deployment. Open an issue to request a key.</p>'
     else:
         pay = ''
+    if paypal and (alipay or wechat):
+        payment_step = "Pay the exact amount via PayPal or the QR code below."
+    elif paypal:
+        payment_step = ("Click the plan button and pay the exact amount "
+                        "(PayPal also accepts credit/debit cards without an account).")
+    elif alipay or wechat:
+        payment_step = "Click the plan button, scan the QR code below, and enter the exact amount."
+    else:
+        payment_step = "Open an issue to request a key."
     qr_block = ""
     if alipay or wechat:
         qr_block = f"""
-<div class="steps">
+<div class="steps" id="pay">
  <strong>扫码付款（人民币）</strong>
  <div class="qrs">{_qr("支付宝", alipay)}{_qr("微信支付", wechat)}</div>
  <p class="desc">扫码后手动输入金额：Starter ¥99 / Pro ¥699；备注写套餐名和邮箱，付款后开 issue 附截图。</p>
@@ -97,7 +108,7 @@ def render_pricing_html() -> str:
 <div class="steps">
  <strong>How to get a key</strong>
  <ol>
-  <li>Click the plan button and pay the exact amount (PayPal also accepts credit/debit cards without an account).</li>
+  <li>{payment_step}</li>
   <li>Open a <a href="{issue_url}">GitHub issue</a> titled “API key request” with your transaction ID and plan.</li>
   <li>You receive a key within 24 hours; usage is metered per key; credits do not expire.</li>
  </ol>

@@ -41,3 +41,11 @@ def test_cn_qr_codes_are_rendered(monkeypatch):
 def test_cn_qr_codes_are_optional():
     html = render_pricing_html()
     assert "扫码付款（人民币）" not in html
+
+
+def test_qr_only_shows_scan_action_not_missing_link(monkeypatch):
+    monkeypatch.setenv("LCG_WECHAT_QR", "https://example.com/wechat.png")
+    html = render_pricing_html()
+    assert "Pay ¥99 · scan QR" in html
+    assert "Pay ¥699 · scan QR" in html
+    assert "Payment link not configured" not in html
