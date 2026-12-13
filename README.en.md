@@ -83,7 +83,7 @@ The rule source of truth is the core bundle `rules/rules.v1.json` plus plugin bu
 - Two-layer normalization: equal-length layer (full-width to half-width, lowercase, common traditional→simplified) and compact layer (strip spaces / middle dots / emoji / slash / pipe / backslash blockers); ordinal disambiguation for "first"; diversion regex requires a signal word plus digits; replacements are rechecked after rewriting (closed loop).
 - Rule layer: **95 offline cases, 100% pass** (100% high-risk recall, 0% clean false positives; 40 benign, 55 adversarial, incl. English absolute/authenticity/appreciation/medical/diversion cases). Performance: rule-layer detection runs in milliseconds per sentence on this machine; latency and throughput vary with machine load (relative comparison only, not a production SLA; see the latest PERF.md snapshot).
 - LLM layer: OpenAI-compatible (primary Qwen/Qwen3-14B, fallback DeepSeek-V3); online snapshot **73/73** (recall 14/14, red-team 22/22, zero false-positive 37/37); two-model crosscheck on 34 cases Qwen3-14B 34/34, DeepSeek-V3 33/34 (1 divergence r12); output fluctuates with model version. Online results depend on account balance and model version — see the latest snapshot in `reports/LLM_EVAL.md`; degrades to rules-only with no key. Token usage (input/output/total) is collected and passed through; cost can be estimated from configured per-MTok prices.
-- **257 unit tests** passing. See [`reports/PERF.md`](reports/PERF.md), [`reports/LLM_EVAL.md`](reports/LLM_EVAL.md), [`reports/MODEL_CROSSCHECK.md`](reports/MODEL_CROSSCHECK.md), [`reports/VARIANT_BASELINE.md`](reports/VARIANT_BASELINE.md), [`reports/SECURITY.md`](reports/SECURITY.md).
+- **258 unit tests** passing. See [`reports/PERF.md`](reports/PERF.md), [`reports/LLM_EVAL.md`](reports/LLM_EVAL.md), [`reports/MODEL_CROSSCHECK.md`](reports/MODEL_CROSSCHECK.md), [`reports/VARIANT_BASELINE.md`](reports/VARIANT_BASELINE.md), [`reports/SECURITY.md`](reports/SECURITY.md).
 
 ## Boundaries
 
@@ -94,7 +94,7 @@ The rule source of truth is the core bundle `rules/rules.v1.json` plus plugin bu
 
 ## API keys (paid endpoint)
 
-- Pricing page: `/pricing` (Free 100 calls, Starter 1,000, Pro 10,000; manual payment and manual key issuance for now).
+- Pricing page: `/pricing` (Free 100 calls, Starter 1,000, Pro 10,000; manual payment and manual key issuance for now). With `LCG_PAYPAL_LINK` set, plan buttons use fixed-amount `paypal.me/<name>/99CNY` and `/699CNY` links.
 - Issue a key: `python scripts/issue_key.py --plan starter --name "team" --dsn data/tenants.db`; the key is printed once.
 - On the server set `LCG_KEYS_FILE` (default `data/api_keys.json`, mode 0600, gitignored) and `LCG_STORE_DSN` (SQLite quota store); restart to load. On PaaS without a persistent disk, put the same ledger JSON in the `LCG_KEYS_JSON` env var as a fallback.
 - No automatic billing or accounts yet; quotas are call credits, not monthly resets.

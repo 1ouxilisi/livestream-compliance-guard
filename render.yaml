@@ -16,3 +16,9 @@ services:
       # 想同时开放 /mcp 时才在 Render 后台填这个 Secret，别写进仓库。
       - key: LCG_BEARER_TOKEN
         sync: false
+      # 定价页收款链接：填 https://paypal.me/<你的名字>，会按套餐自动带 /99CNY、/699CNY
+      - key: LCG_PAYPAL_LINK
+        sync: false
+      # 手工签发的 Key 台账（data/api_keys.json 的内容）；免费实例无持久盘，用它兜底
+      - key: LCG_KEYS_JSON
+        sync: false
