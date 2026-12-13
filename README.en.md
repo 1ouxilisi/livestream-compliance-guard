@@ -6,6 +6,10 @@
 
 Repository: `github.com/1ouxilisi/livestream-compliance-guard`
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/1ouxilisi/livestream-compliance-guard)
+
+> The one-click deploy reads `render.yaml`; set `LCG_BEARER_TOKEN`, `LCG_PAYPAL_LINK`, `LCG_WECHAT_QR`, and `LCG_KEYS_JSON` in the Render dashboard.
+
 Try it: [landing page](https://1ouxilisi.github.io/livestream-compliance-guard/) · [ModelScope Space demo](https://www.modelscope.cn/studios/hongxin123/ecommerce-copy-compliance) · [static samples](docs/demo/index.html)
 
 ## Why

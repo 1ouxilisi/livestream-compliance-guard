@@ -7,6 +7,10 @@
 
 > 仓库地址：`github.com/1ouxilisi/livestream-compliance-guard`；CI 徽章在仓库公开并由 GitHub Actions 跑通后对外显示。
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/1ouxilisi/livestream-compliance-guard)
+
+> 一键部署会读根目录 `render.yaml`；在 Render 后台填 `LCG_BEARER_TOKEN`、`LCG_PAYPAL_LINK`、`LCG_WECHAT_QR`、`LCG_KEYS_JSON` 四个环境变量。
+
 ## 30 秒看懂 / At a glance
 
 **看什么**：一个可被任意 agent（Claude / Cursor / Dify / 数字人后台）调用的 **MCP 合规拦截器**——话术出口前判定风险、给出法规依据和改写建议。
