@@ -126,6 +126,7 @@ def render_pricing_html() -> str:
  <strong>先免费体检一场</strong>
  <p class="desc">不买调用次数也能用：粘贴整场话术，生成可打印/转发的 HTML 体检报告。</p>
  <a class="mini" href="/audit" rel="noopener">免费生成体检报告</a>
+ <a class="mini muted" href="/audit?sample=1" rel="noopener">看示例报告</a>
 </div>
 <div class="steps">
  <strong>API 基址</strong>

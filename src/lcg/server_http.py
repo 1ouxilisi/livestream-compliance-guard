@@ -31,7 +31,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
 from . import __version__, pipeline, request_ctx, rules_store
-from .audit_page import build_audit_report, render_audit_form
+from .audit_page import SAMPLE_SCRIPT, build_audit_report, render_audit_form
 from .demo_page import DEMO_HTML
 from .keys import (
     DEFAULT_KEYS_FILE,
@@ -92,7 +92,11 @@ async def pricing_page(request) -> HTMLResponse:  # noqa: ARG001
     return HTMLResponse(render_pricing_html())
 
 
-async def audit_page(request) -> HTMLResponse:  # noqa: ARG001
+async def audit_page(request) -> HTMLResponse:
+    if request.query_params.get("sample") == "1":
+        return HTMLResponse(build_audit_report(
+            SAMPLE_SCRIPT, industry="jadeite", platform="douyin",
+            title="示例：瑞丽翡翠直播间"))
     return HTMLResponse(render_audit_form())
 
 

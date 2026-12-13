@@ -26,6 +26,11 @@ MAX_CHARS = 5000
 MAX_SEGMENTS = 200
 MAX_REPORT_ROWS = 60
 
+SAMPLE_SCRIPT = """全网最低价，最后一天
+原价999，今天只要99
+这款翡翠是收藏级，买到就是赚到
+加微信私下转账更便宜"""
+
 
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
@@ -210,6 +215,7 @@ label{{font-size:13px;color:var(--muted)}}select{{margin-left:6px;padding:8px 10
     <button class="btn light" type="button" onclick="fillSample()">填入示例</button>
     <a class="btn alt" href="/pricing">看 API 定价</a>
     <a class="btn light" href="/demo">单句试测</a>
+    <a class="btn light" href="/audit?sample=1">看示例报告</a>
   </div>
 </form>
 <p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不上传第三方，不保存。</p>
