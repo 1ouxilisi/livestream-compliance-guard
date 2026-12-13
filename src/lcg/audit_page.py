@@ -72,11 +72,23 @@ def _result_rows(segments: list[str], industry: str, platform: str) -> list[dict
     return rows
 
 
-def _rewrite(text: str, industry: str, platform: str) -> str:
+def _rewrite(text: str, industry: str, platform: str) -> tuple[str, bool]:
+    """返回（改写全文，是否有真实词表替换）。
+
+    没有词表映射时引擎会用占位句填充，直接展示会很丑；这类句子只给建议，
+    不展示“改写参考”。
+    """
     try:
-        return str(engine.suggest_rewrite(text, industry, platform).get("rewritten") or "")
+        result = engine.suggest_rewrite(text, industry, platform)
+        rewritten = str(result.get("rewritten") or "")
+        real_mappings = [
+            item for item in (result.get("replacements") or [])
+            if "建议删除" not in str(item.get("to", ""))
+        ]
+        has_mapping = bool(real_mappings) and "建议删除" not in rewritten
+        return rewritten, has_mapping
     except Exception:
-        return ""
+        return "", False
 
 
 def _level_bar(summary: dict[str, Any]) -> str:
@@ -101,9 +113,9 @@ def _top_fixes(rows: list[dict[str, Any]], industry: str, platform: str) -> str:
         hits = row.get("hits") or []
         first = hits[0] if hits else {}
         suggestion = str(first.get("suggestion") or "建议删除或改为客观、可举证表述")
-        rewritten = _rewrite(str(row["text"]), industry, platform)
+        rewritten, has_mapping = _rewrite(str(row["text"]), industry, platform)
         rewrite_block = (f'<p class="rewrite"><b>规则改写参考：</b>{_esc(rewritten)}</p>'
-                         if rewritten and rewritten != row["text"] else "")
+                         if has_mapping and rewritten and rewritten != row["text"] else "")
         cards.append(f'''<div class="fix">
   <div class="fix-head"><span class="num">第 {row["seq"]} 句</span>{_tag(str(row.get("risk_level", "clean")))}</div>
   <p class="quote">{_esc(row["text"])}</p>
