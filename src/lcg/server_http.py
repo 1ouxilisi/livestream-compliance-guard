@@ -30,6 +30,8 @@ from starlette.routing import Route
 
 from . import __version__, pipeline, request_ctx, rules_store
 from .demo_page import DEMO_HTML
+from .keys import DEFAULT_KEYS_FILE, load_records, register_tenant, tokens_and_mapping
+from .pricing_page import render_pricing_html
 from .server_stdio import create_mcp
 from .tenant import UsageMeter, quota_store_from_env
 
@@ -37,7 +39,7 @@ _DEMO_PATH = "/demo"
 _DEMO_API_PATH = "/demo/analyze"
 
 # 公开路径：探活与演示页免鉴权；其余（含 /mcp）在配置了 Key 后必须带 Bearer。
-_PUBLIC_PATHS = {"/healthz", _DEMO_PATH, _DEMO_API_PATH, _DEMO_API_PATH + "/"}
+_PUBLIC_PATHS = {"/healthz", "/pricing", _DEMO_PATH, _DEMO_API_PATH, _DEMO_API_PATH + "/"}
 
 _DEMO_MAX_CHARS = 2000
 _DEMO_RATE_LIMIT = 20
@@ -66,6 +68,10 @@ def _rate_ok(client: str) -> bool:
         for key in [k for k, v in _demo_windows.items() if not v]:
             _demo_windows.pop(key, None)
     return True
+
+
+async def pricing_page(request) -> HTMLResponse:  # noqa: ARG001
+    return HTMLResponse(render_pricing_html())
 
 
 async def demo_page(request) -> HTMLResponse:  # noqa: ARG001
@@ -392,16 +398,23 @@ def build_app(token: "str | list[str] | None" = None,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route(_REST_PATH, compliance_check,
                                       methods=["POST"]))
+    app.router.routes.insert(0, Route("/pricing", pricing_page, methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_PATH, demo_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))
+    key_records = load_records(os.environ.get("LCG_KEYS_FILE", DEFAULT_KEYS_FILE))
+    store_meter = meter or UsageMeter(quota_store_from_env())
+    for record in key_records:
+        register_tenant(store_meter.store, record)
+    file_tokens, file_mapping = tokens_and_mapping(key_records)
+    tokens |= file_tokens
     if tokens:
         if isinstance(key_tenants, dict):
             mapping = dict(key_tenants)
         else:
             mapping = _parse_key_tenants(key_tenants)
+        mapping.update(file_mapping)
         role_mapping = (dict(key_roles) if isinstance(key_roles, dict)
                         else _parse_key_roles(key_roles))
-        store_meter = meter or UsageMeter(quota_store_from_env())
         app.add_middleware(BearerAuthASGI, tokens=tokens, meter=store_meter,
                            key_tenants=mapping, key_roles=role_mapping)
     return app

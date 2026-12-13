@@ -24,6 +24,11 @@ node_modules/
 .data/
 *.log
 
+# ===== API Key 台账 / 租户库（绝不入库）=====
+data/api_keys.json
+data/*.db
+data/*.db-*
+
 # ===== 操作系统 / 编辑器 =====
 .DS_Store
 Thumbs.db
