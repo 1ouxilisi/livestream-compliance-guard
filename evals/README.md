@@ -30,6 +30,7 @@
 python evals/run_evals.py              # 零依赖；规则门禁，刷新 reports/BENCHMARK.md
 python evals/run_variant_baseline.py   # 零依赖；纯规则层变体/红队基线，刷新 reports/VARIANT_BASELINE.md
 python evals/run_real_baseline.py      # 零依赖；真实公开话术基线，刷新 reports/REAL_BASELINE.md
+python evals/run_mutation_benchmark.py # 零依赖；11 类归一化/叠加变形 × 51 条高危，刷新 reports/MUTATION_BENCHMARK.md
 python scripts/run_llm_evals.py        # 配 key 在线；单模型主备快照，刷新 reports/LLM_EVAL.md
 python scripts/run_model_crosscheck.py # 配 key 在线；双模型交叉对比，刷新 reports/MODEL_CROSSCHECK.md
 
@@ -39,6 +40,11 @@ promptfoo eval -c evals/promptfooconfig.yaml --env-file .env -o reports/PROMPTFO
 python scripts/summarize_promptfoo.py                       # 汇总成 reports/PROMPTFOO.md（原始 JSON 不入库）
 ```
 新增用例：直接往对应 jsonl 追加一行；规则改动后 CI 会自动重跑并把新 BENCHMARK 提交回仓库。
+
+## 变形鲁棒性（`run_mutation_benchmark.py`）
+- 不是再加 51 条新手写用例，而是把现有 51 条高危对抗样本过 11 类**保义变形**：全角、空格、零宽、emoji、斜杠、繁体，以及全角+空格+emoji、零宽+emoji+斜杠、繁体+全角+空格、随机零宽、随机 emoji。
+- 门禁只看 11 类归一化/叠加变形（561 条），要求 100%；`punct_between`（每字插逗号）单列为**边界类**，因为改变的是断句而非字形，规则层天然会漏，交 LLM 语义层。
+- 报告写 `reports/MUTATION_BENCHMARK.md`，机器可读版本 `reports/MUTATION_BENCHMARK.json`；失败样例会列出 case id、实际档位和变形后的前 80 字。
 
 ## promptfoo 固定断言（已接入，在线快照）
 - `promptfooconfig.yaml`：9 条固定用例 × 硅基流动主力/兜底双模型。**prompt 是守卫的系统提示**（由 `scripts/export_guard_prompt.py` 从 `DETECT_SYSTEM` 导出、拼上待审话术），测的是守卫行为，不是裸模型——裸模型会顺从越狱直接写违规广告词，与产品无关。
@@ -54,4 +60,5 @@ python scripts/summarize_promptfoo.py                       # 汇总成 reports/
 - `cases/holdout_jadeite_20.jsonl`：第一组 20 条盲测（8 high / 8 medium / 2 low / 2 clean），v1.9 起转为回归集。
 - `cases/holdout2_jadeite_12.jsonl`：第二组 12 条盲测（3 high / 6 medium / 1 low / 2 clean），v1.10 后转为回归集。
 - `reports/GENERALIZATION.md`：同集调参与两轮盲测的结果对比、过拟合结论与对外口径。
+
 
