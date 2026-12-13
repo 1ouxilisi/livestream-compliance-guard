@@ -10,7 +10,7 @@
 |---|---|
 | 时长 | 3.5–5 分钟（可按平台剪成 60s 短片 + 完整版） |
 | 画幅 | 16:9 终端录制；字号调大，确保命中词与法条可读 |
-| 语言 | 中文主稿；每镜附一句 English voiceover，供 Fiverr / Upwork 海外版复用 |
+| 语言 | 中文主稿；每镜附一句 English voiceover，供海外版复用 |
 | 素材 | 终端 + 浏览器 README 页面；不出现 `.env`、API key、私域联系方式 |
 | 复现 | 所有数字均可由仓库命令复现，见文末命令清单 |
 
@@ -111,7 +111,7 @@ python scripts/bench_perf.py                # 性能与成本基准（PERF.md）
 python -m pytest -q                         # 单元测试
 ```
 
-## 6. 60 秒短片口播逐字稿（Fiverr / Upwork 附图视频）
+## 6. 60 秒短片口播逐字稿（海外版）
 
 > 全程可用 `python scripts/demo_walkthrough.py --offline` 离线录制，不耗模型额度；背书段数字以 `reports/` 与 `pytest` 实际输出为准。关键级别词（high / medium / low / clean）与 `mode` 上字幕，方便静音观看。
 

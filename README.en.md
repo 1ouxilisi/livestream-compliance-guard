@@ -94,7 +94,7 @@ The rule source of truth is the core bundle `rules/rules.v1.json` plus plugin bu
 
 ## Commercial support
 
-The open-source core can be self-hosted freely. Custom lexicons, industry plugins and private deployment are taken on **only through third-party freelance marketplaces such as Fiverr / Upwork**; all communication and payment stay within the marketplace — no off-platform outreach, private referrals or direct-customer solicitation.
+The open-source core can be self-hosted freely. For custom lexicons, industry plugins or private deployment, open an issue with the scenario and acceptance criteria; scope and schedule are confirmed in writing. No off-platform private deals or referrals.
 
 Docs: [Compliance mapping](docs/COMPLIANCE_MAPPING.md) · [Scope & boundaries](docs/SCOPE_BOUNDARY.md) · [Deployment & platform evolution](docs/DEPLOYMENT.md) · [Recording storyboard](docs/DEMO_SCRIPT.md) · [Sample outputs](samples/README.md) · [Iteration postmortem: why v1.14 stopped](docs/portfolio/README.md)
 
