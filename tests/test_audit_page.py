@@ -31,6 +31,26 @@ def test_report_contains_summary_and_fix_list():
     assert "绝对化用语" in html
 
 
+def test_split_script_splits_paragraph_on_punctuation():
+    # 97 字、带句号的一段话，旧实现按“行不超过 100 字”直接放行，整段只算一句。
+    script = ("宝宝们，今天这个翡翠手镯是收藏级，买到就是赚到，保值升值空间很大。"
+              "原价9999，今天直播间只要999，最后3单，拍完就没有了。"
+              "想要的扣1，加微信私聊我，给你内部价。"
+              "这个戴上以后辟邪招财，保平安。")
+    parts = split_script(script)
+    assert len(parts) >= 4
+    assert all(len(part) < len(script) for part in parts)
+
+
+def test_report_lists_all_hit_suggestions_for_a_sentence():
+    html = build_audit_report(
+        "原价9999，今天直播间只要999，最后3单，拍完就没有了。",
+        industry="jadeite", platform="douyin", title="测试直播间")
+    assert "虚假/误导宣传" in html
+    assert "价格表述（需举证）" in html
+    assert "规则改写参考" not in html
+
+
 def test_empty_text_raises():
     with pytest.raises(ValueError):
         build_audit_report("   ")

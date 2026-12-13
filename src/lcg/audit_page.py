@@ -43,7 +43,7 @@ def _tag(level: str) -> str:
 
 
 def split_script(raw: str) -> list[str]:
-    """按行切句；单行过长时按中文句末标点再切，避免整段只算一句。"""
+    """按行 + 中文句末标点切句；避免整段话术被当成一句。"""
     text = (raw or "").replace("\r\n", "\n").replace("\r", "\n").strip()
     if not text:
         return []
@@ -53,11 +53,19 @@ def split_script(raw: str) -> list[str]:
         line = re.sub(r"^\s*(?:[-*•]|\d+[.、)）])\s*", "", line)
         if not line:
             continue
-        if len(line) <= 100:
-            chunks.append(line)
-            continue
+        # 按句末标点切，不按“整行长度”跳过：否则一段 97 字的话术会被当成一句，
+        # 多个风险全挤在一行，报告看起来像没干活。
         parts = re.split(r"(?<=[。！？!?；;])", line)
-        chunks.extend(part.strip() for part in parts if part.strip())
+        for part in parts:
+            part = part.strip()
+            if not part:
+                continue
+            # 没有句末标点的超长流水句，再按逗号做一次兜底切分，避免一张卡塞满全屏。
+            if len(part) > 120:
+                sub = re.split(r"(?<=，)", part)
+                chunks.extend(x.strip() for x in sub if x.strip())
+            else:
+                chunks.append(part)
     return chunks[:MAX_SEGMENTS]
 
 
@@ -86,6 +94,12 @@ def _rewrite(text: str, industry: str, platform: str) -> tuple[str, bool]:
             if "建议删除" not in str(item.get("to", ""))
         ]
         has_mapping = bool(real_mappings) and "建议删除" not in rewritten
+        # 结构型问题（站外导流、诱导、迷信）不是换词能解决的；机械替换会把句子
+        # 拼成“请在直播间下单咨询私聊我”这种半成品，宁可不展示。
+        bad_markers = ("（", "建议删除", "需真实", "请人工", "下单咨询",
+                       "私聊", "内部价", "加微信", "扣1", "转账")
+        if has_mapping and any(marker in rewritten for marker in bad_markers):
+            return "", False
         return rewritten, has_mapping
     except Exception:
         return "", False
@@ -111,16 +125,29 @@ def _top_fixes(rows: list[dict[str, Any]], industry: str, platform: str) -> str:
     cards = []
     for row in flagged[:5]:
         hits = row.get("hits") or []
-        first = hits[0] if hits else {}
-        suggestion = str(first.get("suggestion") or "建议删除或改为客观、可举证表述")
         rewritten, has_mapping = _rewrite(str(row["text"]), industry, platform)
         rewrite_block = (f'<p class="rewrite"><b>规则改写参考：</b>{_esc(rewritten)}</p>'
                          if has_mapping and rewritten and rewritten != row["text"] else "")
+        hit_blocks = []
+        seen = set()
+        for hit in hits:
+            category = str(hit.get("category") or "风险提示")
+            law = str(hit.get("law") or "")
+            suggestion = str(hit.get("suggestion") or "建议删除或改为客观、可举证表述")
+            key = (category, suggestion)
+            if key in seen:
+                continue
+            seen.add(key)
+            hit_blocks.append(
+                f'<p class="hint"><b>{_esc(category)}</b>'
+                + (f' · {_esc(law)}' if law else '')
+                + f'<br>{_esc(suggestion)}</p>')
+        if not hit_blocks:
+            hit_blocks.append('<p class="hint">建议删除或改为客观、可举证表述。</p>')
         cards.append(f'''<div class="fix">
   <div class="fix-head"><span class="num">第 {row["seq"]} 句</span>{_tag(str(row.get("risk_level", "clean")))}</div>
   <p class="quote">{_esc(row["text"])}</p>
-  <p class="hint"><b>{_esc(first.get("category", "风险提示"))}</b> · {_esc(first.get("law", ""))}</p>
-  <p class="hint">{_esc(suggestion)}</p>
+  {''.join(hit_blocks)}
   {rewrite_block}
 </div>''')
     return "".join(cards) if cards else '<p class="note">没有发现需要优先整改的句子。</p>'
@@ -150,13 +177,18 @@ def _review_table(rows: list[dict[str, Any]]) -> str:
     for row in flagged[:MAX_REPORT_ROWS]:
         hits = row.get("hits") or []
         cats = "、".join(sorted({str(h.get("category", "")) for h in hits if h.get("category")}))
-        suggestion = str((hits[0] if hits else {}).get("suggestion") or "")
+        suggestions = []
+        for h in hits:
+            s_text = str(h.get("suggestion") or "").strip()
+            if s_text and s_text not in suggestions:
+                suggestions.append(s_text)
+        suggestion = "<br>".join(suggestions)
         body.append(f'''<tr>
   <td class="num">{row["seq"]}</td>
   <td>{_esc(row["text"])}</td>
   <td>{_tag(str(row.get("risk_level", "clean")))}</td>
   <td>{_esc(cats)}</td>
-  <td>{_esc(suggestion)}</td>
+  <td>{suggestion}</td>
 </tr>''')
     more = ""
     if len(flagged) > MAX_REPORT_ROWS:
