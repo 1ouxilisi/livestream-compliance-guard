@@ -1,0 +1,272 @@
+# -*- coding: utf-8 -*-
+"""lcg.audit_page —— 在线「整场话术体检」页与报告生成器。
+
+产品定位：不卖“次数”，卖“结果”。用户粘贴一段直播话术，直接得到一份
+可打印/转发的 A4 风格 HTML 报告：整体风险、先改哪几句、问题类型、逐句清单。
+
+纯规则路径，不调 LLM、不消耗 token；适合作为免费 lead magnet，也适合
+把报告另存为 PDF 发给老板/运营。
+"""
+# ruff: noqa: E501
+from __future__ import annotations
+
+import datetime as dt
+import html
+import re
+from typing import Any
+
+from . import aggregator, engine, pipeline, rules_store
+
+LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
+LEVEL_COLOR = {"high": "#b91c1c", "medium": "#c2410c", "low": "#a16207", "clean": "#15803d"}
+LEVEL_BG = {"high": "#fef2f2", "medium": "#fff7ed", "low": "#fefce8", "clean": "#f0fdf4"}
+RANK = {"high": 3, "medium": 2, "low": 1, "clean": 0}
+
+MAX_CHARS = 5000
+MAX_SEGMENTS = 200
+MAX_REPORT_ROWS = 60
+
+
+def _esc(value: object) -> str:
+    return html.escape(str(value), quote=True)
+
+
+def _tag(level: str) -> str:
+    level = level if level in LEVEL_CN else "clean"
+    return (f'<span class="tag" style="color:{LEVEL_COLOR[level]};'
+            f'background:{LEVEL_BG[level]}">{_esc(LEVEL_CN[level])}</span>')
+
+
+def split_script(raw: str) -> list[str]:
+    """按行切句；单行过长时按中文句末标点再切，避免整段只算一句。"""
+    text = (raw or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not text:
+        return []
+    chunks: list[str] = []
+    for line in text.split("\n"):
+        line = line.strip().strip("　")
+        line = re.sub(r"^\s*(?:[-*•]|\d+[.、)）])\s*", "", line)
+        if not line:
+            continue
+        if len(line) <= 100:
+            chunks.append(line)
+            continue
+        parts = re.split(r"(?<=[。！？!?；;])", line)
+        chunks.extend(part.strip() for part in parts if part.strip())
+    return chunks[:MAX_SEGMENTS]
+
+
+def _result_rows(segments: list[str], industry: str, platform: str) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for index, text in enumerate(segments, start=1):
+        result = pipeline.analyze(text, industry=industry, platform=platform, use_llm=False)
+        row = dict(result)
+        row["seq"] = index
+        row["text"] = text
+        rows.append(row)
+    return rows
+
+
+def _rewrite(text: str, industry: str, platform: str) -> str:
+    try:
+        return str(engine.suggest_rewrite(text, industry, platform).get("rewritten") or "")
+    except Exception:
+        return ""
+
+
+def _level_bar(summary: dict[str, Any]) -> str:
+    total = max(1, int(summary.get("segments") or 1))
+    bars = []
+    for level in ("high", "medium", "low", "clean"):
+        count = int(summary["risk_distribution"].get(level, 0))
+        width = max(2, round(count / total * 100))
+        bars.append(
+            f'<div class="bar"><span>{_esc(LEVEL_CN[level])}</span>'
+            f'<i style="width:{width}%;background:{LEVEL_COLOR[level]}"></i>'
+            f'<em>{count} 句</em></div>'
+        )
+    return "".join(bars)
+
+
+def _top_fixes(rows: list[dict[str, Any]], industry: str, platform: str) -> str:
+    flagged = [r for r in rows if r.get("risk_level") != "clean"]
+    flagged.sort(key=lambda r: (-RANK.get(str(r.get("risk_level")), 0), r["seq"]))
+    cards = []
+    for row in flagged[:5]:
+        hits = row.get("hits") or []
+        first = hits[0] if hits else {}
+        suggestion = str(first.get("suggestion") or "建议删除或改为客观、可举证表述")
+        rewritten = _rewrite(str(row["text"]), industry, platform)
+        rewrite_block = (f'<p class="rewrite"><b>规则改写参考：</b>{_esc(rewritten)}</p>'
+                         if rewritten and rewritten != row["text"] else "")
+        cards.append(f'''<div class="fix">
+  <div class="fix-head"><span class="num">第 {row["seq"]} 句</span>{_tag(str(row.get("risk_level", "clean")))}</div>
+  <p class="quote">{_esc(row["text"])}</p>
+  <p class="hint"><b>{_esc(first.get("category", "风险提示"))}</b> · {_esc(first.get("law", ""))}</p>
+  <p class="hint">{_esc(suggestion)}</p>
+  {rewrite_block}
+</div>''')
+    return "".join(cards) if cards else '<p class="note">没有发现需要优先整改的句子。</p>'
+
+
+def _category_bars(summary: dict[str, Any]) -> str:
+    categories = summary.get("categories") or []
+    if not categories:
+        return '<p class="note">没有命中任何规则类别。</p>'
+    top = max(1, max(int(c["count"]) for c in categories))
+    bars = []
+    for item in categories[:8]:
+        count = int(item["count"])
+        width = max(2, round(count / top * 100))
+        bars.append(
+            f'<div class="bar"><span>{_esc(item["category"])}</span>'
+            f'<i style="width:{width}%;background:#0f766e"></i><em>{count} 次</em></div>'
+        )
+    return "".join(bars)
+
+
+def _review_table(rows: list[dict[str, Any]]) -> str:
+    flagged = [r for r in rows if r.get("risk_level") != "clean"]
+    if not flagged:
+        return '<p class="note">全部句子未见规则命中。注意：谐音、暗示、语境类风险仍需人工复核。</p>'
+    body = []
+    for row in flagged[:MAX_REPORT_ROWS]:
+        hits = row.get("hits") or []
+        cats = "、".join(sorted({str(h.get("category", "")) for h in hits if h.get("category")}))
+        suggestion = str((hits[0] if hits else {}).get("suggestion") or "")
+        body.append(f'''<tr>
+  <td class="num">{row["seq"]}</td>
+  <td>{_esc(row["text"])}</td>
+  <td>{_tag(str(row.get("risk_level", "clean")))}</td>
+  <td>{_esc(cats)}</td>
+  <td>{_esc(suggestion)}</td>
+</tr>''')
+    more = ""
+    if len(flagged) > MAX_REPORT_ROWS:
+        more = f'<p class="note">仅展示前 {MAX_REPORT_ROWS} 条，共 {len(flagged)} 条待整改。</p>'
+    return f'''<table><thead><tr><th>#</th><th>原句</th><th>风险</th><th>问题类型</th><th>建议</th></tr></thead>
+<tbody>{''.join(body)}</tbody></table>{more}'''
+
+
+CSS = """
+:root{--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--panel:#f9fafb;--brand:#0f766e}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.page{max-width:900px;margin:0 auto;padding:48px 40px}
+h1{font-size:28px;margin:0 0 6px}h2{font-size:18px;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.meta{color:var(--muted);font-size:13px}
+.cards{display:flex;gap:12px;margin:22px 0 8px;flex-wrap:wrap}
+.card{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel)}
+.card b{display:block;font-size:26px;line-height:1.2}.card span{color:var(--muted);font-size:12px}
+.bar{display:flex;align-items:center;gap:10px;margin:6px 0}.bar i{display:block;height:10px;border-radius:5px;background:var(--brand)}
+.bar span{font-size:13px;color:var(--muted);min-width:76px}.bar em{font-style:normal;font-size:13px;color:var(--muted)}
+.fix{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:#fff}
+.fix-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}.fix-head .num{font-size:12px;color:var(--muted)}
+.quote{background:var(--panel);border-left:3px solid var(--brand);padding:9px 12px;margin:8px 0;font-size:14px}
+.hint{color:var(--muted);font-size:13px;margin:4px 0}.rewrite{background:#ecfdf5;border-left:3px solid #047857;padding:9px 12px;margin:8px 0;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--muted);width:34px}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.note{color:var(--muted);font-size:12.5px;margin-top:8px}
+.actions{margin:20px 0;display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:9px 14px;font:600 14px/1.2 inherit;cursor:pointer}
+.btn.alt{background:#21262d}.btn.light{background:#e5e7eb;color:#111827}
+footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+@media print{body{font-size:12.5px}.page{padding:0;max-width:none}.actions{display:none}.card,tr,.fix{break-inside:avoid}}
+"""
+
+
+def render_audit_form(error: str = "") -> str:
+    industry_options = "".join(
+        f'<option value="{_esc(key)}">{_esc(label)}</option>'
+        for key, label in (("general", "通用"), ("jadeite", "翡翠"), ("food", "食品/保健食品"), ("cosmetics", "化妆品"))
+    )
+    platform_options = "".join(
+        f'<option value="{_esc(key)}">{_esc(label)}</option>'
+        for key, label in (("douyin", "抖音"), ("kuaishou", "快手"), ("shipinhao", "视频号"), ("taobao", "淘宝直播"))
+    )
+    error_block = f'<p class="error">{_esc(error)}</p>' if error else ""
+    return f'''<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>整场话术体检 — 直播合规守卫</title>
+<style>{CSS}
+textarea{{width:100%;min-height:220px;padding:12px;border:1px solid #d1d5db;border-radius:10px;font:14px/1.7 inherit;resize:vertical}}
+.row{{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}}
+label{{font-size:13px;color:var(--muted)}}select{{margin-left:6px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:14px inherit;background:#fff}}
+.error{{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:10px 12px}}
+</style></head><body><div class="page">
+<h1>整场直播话术体检</h1>
+<p class="meta">粘贴逐句话术（一行一句，最多 {MAX_CHARS} 字），直接生成可打印/转发的合规体检报告。纯规则、本地判定、不上传第三方模型。</p>
+{error_block}
+<form method="post" action="/audit">
+  <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
+  <div class="row">
+    <label>行业<select name="industry">{industry_options}</select></label>
+    <label>平台<select name="platform">{platform_options}</select></label>
+    <label>标题<input name="title" maxlength="60" placeholder="可选，如：XX 直播间" style="margin-left:6px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:14px inherit;width:220px"></label>
+  </div>
+  <div class="actions">
+    <button class="btn" type="submit">生成体检报告</button>
+    <button class="btn light" type="button" onclick="fillSample()">填入示例</button>
+    <a class="btn alt" href="/pricing">看 API 定价</a>
+    <a class="btn light" href="/demo">单句试测</a>
+  </div>
+</form>
+<p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不上传第三方，不保存。</p>
+<script>
+function fillSample(){{
+  document.querySelector('textarea[name=script]').value = "全网最低价，最后一天\\n原价999，今天只要99\\n加微信私下转账更便宜\\n这款翡翠是收藏级，买到就是赚到";
+}}
+</script>
+</div></body></html>'''
+
+
+def build_audit_report(raw: str, industry: str = "general", platform: str = "douyin", title: str = "") -> str:
+    text = (raw or "").strip()
+    if not text:
+        raise ValueError("请至少粘贴一句直播话术。")
+    if len(text) > MAX_CHARS:
+        raise ValueError(f"文本过长，最多 {MAX_CHARS} 字。")
+    segments = split_script(text)
+    if not segments:
+        raise ValueError("没有识别到有效句子。")
+    rows = _result_rows(segments, industry, platform)
+    summary = aggregator.summarize(rows)
+    meta = rules_store.meta()
+    rules_version = str(meta.get("version") or "v1.11")
+    overall = str(summary.get("overall_risk") or "clean")
+    title_text = (title or "直播话术合规体检报告").strip()[:60]
+    conclusion = {
+        "high": "存在高危表达，建议先按下方清单整改，再开播或发布。",
+        "medium": "存在中风险表达，需补举证材料或改写后再用。",
+        "low": "只有提示级问题，建议逐句确认语境后使用。",
+        "clean": "规则层未见命中；仍需注意谐音、暗示和具体语境。",
+    }.get(overall, "规则层未见命中。")
+    generated = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    high = int(summary["risk_distribution"].get("high", 0))
+    medium = int(summary["risk_distribution"].get("medium", 0))
+    low = int(summary["risk_distribution"].get("low", 0))
+    clean = int(summary["risk_distribution"].get("clean", 0))
+    return f'''<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{_esc(title_text)}</title><style>{CSS}</style></head><body><div class="page">
+<h1>{_esc(title_text)}</h1>
+<p class="meta">生成时间 {_esc(generated)} · 行业 {_esc(industry)} · 平台 {_esc(platform)} · 规则版本 {_esc(rules_version)} · 共 {summary["segments"]} 句</p>
+<div class="cards">
+  <div class="card"><b style="color:{LEVEL_COLOR["high"]}">{high}</b><span>高危</span></div>
+  <div class="card"><b style="color:{LEVEL_COLOR["medium"]}">{medium}</b><span>中风险</span></div>
+  <div class="card"><b style="color:{LEVEL_COLOR["low"]}">{low}</b><span>提示</span></div>
+  <div class="card"><b style="color:{LEVEL_COLOR["clean"]}">{clean}</b><span>未见违规</span></div>
+</div>
+<p><b>整体结论：</b>{_esc(conclusion)}</p>
+<div class="actions">
+  <button class="btn" onclick="window.print()">打印 / 另存 PDF</button>
+  <a class="btn alt" href="/audit">再测一份</a>
+  <a class="btn light" href="/pricing">要自动拦截 → 看 API 定价</a>
+</div>
+<h2>风险分布</h2>{_level_bar(summary)}
+<h2>先改这几句</h2>{_top_fixes(rows, industry, platform)}
+<h2>问题类型</h2>{_category_bars(summary)}
+<h2>全部待整改</h2>{_review_table(rows)}
+<footer>本报告由 livestream-compliance-guard {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。</footer>
+</div></body></html>'''

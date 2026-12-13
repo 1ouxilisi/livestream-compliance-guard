@@ -25,11 +25,13 @@ import os
 import time
 import uuid
 from typing import Any
+from urllib.parse import parse_qs
 
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
 from . import __version__, pipeline, request_ctx, rules_store
+from .audit_page import build_audit_report, render_audit_form
 from .demo_page import DEMO_HTML
 from .keys import (
     DEFAULT_KEYS_FILE,
@@ -45,14 +47,22 @@ from .tenant import UsageMeter, quota_store_from_env
 
 _DEMO_PATH = "/demo"
 _DEMO_API_PATH = "/demo/analyze"
+_AUDIT_PATH = "/audit"
 
 # 公开路径：探活与演示页免鉴权；其余（含 /mcp）在配置了 Key 后必须带 Bearer。
-_PUBLIC_PATHS = {"/", "/healthz", "/pricing", _DEMO_PATH, _DEMO_API_PATH, _DEMO_API_PATH + "/"}
+_PUBLIC_PATHS = {
+    "/", "/healthz", "/pricing", _AUDIT_PATH, _DEMO_PATH,
+    _DEMO_API_PATH, _DEMO_API_PATH + "/",
+}
 
 _DEMO_MAX_CHARS = 2000
 _DEMO_RATE_LIMIT = 20
 _DEMO_RATE_WINDOW = 60.0
 _demo_windows: dict[str, list[float]] = {}
+
+_AUDIT_RATE_LIMIT = 5
+_AUDIT_RATE_WINDOW = 60.0
+_audit_windows: dict[str, list[float]] = {}
 
 # 生产接口：单条 / 批量统一走 /v1/compliance/check，纯规则（不调模型，不消耗 token 预算）
 _REST_PATH = "/v1/compliance/check"
@@ -80,6 +90,43 @@ def _rate_ok(client: str) -> bool:
 
 async def pricing_page(request) -> HTMLResponse:  # noqa: ARG001
     return HTMLResponse(render_pricing_html())
+
+
+async def audit_page(request) -> HTMLResponse:  # noqa: ARG001
+    return HTMLResponse(render_audit_form())
+
+
+def _audit_rate_ok(client: str) -> bool:
+    now = time.monotonic()
+    window = _audit_windows.setdefault(client, [])
+    window[:] = [t for t in window if now - t < _AUDIT_RATE_WINDOW]
+    if len(window) >= _AUDIT_RATE_LIMIT:
+        return False
+    window.append(now)
+    if len(_audit_windows) > 4096:
+        for key in [k for k, v in _audit_windows.items() if not v]:
+            _audit_windows.pop(key, None)
+    return True
+
+
+async def audit_submit(request) -> HTMLResponse:
+    """公开体检报告：表单 POST，纯规则、限流、无持久化。"""
+    client = getattr(getattr(request, "client", None), "host", "") or "anonymous"
+    if not _audit_rate_ok(client):
+        return HTMLResponse(
+            render_audit_form("请求过于频繁，请一分钟后再试。"), status_code=429)
+    raw_body = await request.body()
+    form = parse_qs(raw_body.decode("utf-8", errors="replace"))
+    script = (form.get("script") or [""])[0]
+    industry = (form.get("industry") or ["general"])[0] or "general"
+    platform = (form.get("platform") or ["douyin"])[0] or "douyin"
+    title = (form.get("title") or [""])[0]
+    try:
+        report = build_audit_report(script, industry=industry,
+                                    platform=platform, title=title)
+    except ValueError as exc:
+        return HTMLResponse(render_audit_form(str(exc)), status_code=400)
+    return HTMLResponse(report)
 
 
 async def root_redirect(request) -> RedirectResponse:  # noqa: ARG001
@@ -407,6 +454,10 @@ def build_app(token: "str | list[str] | None" = None,
     # 每次构建全新 FastMCP 实例：Streamable HTTP 会话管理器每实例只能启动一次
     app = create_mcp().streamable_http_app()
     # 探活与演示页置于 MCP 路由之前（路径不冲突），且不经过 Bearer 鉴权
+    app.router.routes.insert(0, Route(_AUDIT_PATH, audit_submit,
+                                      methods=["POST"]))
+    app.router.routes.insert(0, Route(_AUDIT_PATH, audit_page,
+                                      methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_API_PATH, demo_analyze,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route(_REST_PATH, compliance_check,

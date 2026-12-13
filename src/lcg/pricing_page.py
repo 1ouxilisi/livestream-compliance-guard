@@ -114,7 +114,19 @@ def render_pricing_html() -> str:
 </style></head><body><div class="wrap">
 <h1>接口定价</h1>
 <p class="sub">直播话术 / 商品标题 / 客服回复的确定性合规检测。纯规则，无需 LLM Key，单次 P95 约 10ms。</p>
-<div class="grid">{''.join(cards)}</div>{qr_block}
+<div class="grid">{''.join(cards)}
+        <article class="card">
+          <h2>Team / 私有化</h2>
+          <p class="price">询价<span>/ 项目</span></p>
+          <p class="quota">独立部署 · 定制规则 · SLA</p>
+          <p class="desc">适合机构、服务商、直播中控：专属规则包、批量报告、对接现有系统。</p>
+          <a class="mini" href="{issue_url}" rel="noopener">Discuss scope</a>
+        </article></div>{qr_block}
+<div class="steps">
+ <strong>先免费体检一场</strong>
+ <p class="desc">不买调用次数也能用：粘贴整场话术，生成可打印/转发的 HTML 体检报告。</p>
+ <a class="mini" href="/audit" rel="noopener">免费生成体检报告</a>
+</div>
 <div class="steps">
  <strong>API 基址</strong>
  <p class="desc"><code>{_public_base()}</code> · <code>POST /v1/compliance/check</code> · Bearer Key</p>

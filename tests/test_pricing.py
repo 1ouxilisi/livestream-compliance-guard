@@ -8,7 +8,8 @@ def test_pricing_renders_plans():
     assert "Starter" in html
     assert "¥99" in html
     assert "1,000 calls" in html
-    assert "100 calls, one-time" in html
+    assert "免费额度" in html
+    assert "100 次试用" in html
     assert "https://github.com/1ouxilisi/livestream-compliance-guard" in html
 
 
