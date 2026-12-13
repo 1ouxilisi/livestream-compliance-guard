@@ -102,6 +102,7 @@ The rule source of truth is the core bundle `rules/rules.v1.json` plus plugin bu
 - Issue a key: `python scripts/issue_key.py --plan starter --name "team" --dsn data/tenants.db`; the key is printed once.
 - On the server set `LCG_KEYS_FILE` (default `data/api_keys.json`, mode 0600, gitignored) and `LCG_STORE_DSN` (SQLite quota store); restart to load. On PaaS without a persistent disk, put the same ledger JSON in the `LCG_KEYS_JSON` env var as a fallback.
 - No automatic billing or accounts yet; quotas are call credits, not monthly resets.
+- Request a key with the [issue template](.github/ISSUE_TEMPLATE/api_key_request.md); after deploy, run `python scripts/verify_deploy.py --base-url https://<domain> --key lcg_live_...`.
 
 ## Commercial support
 

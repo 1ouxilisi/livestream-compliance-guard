@@ -138,6 +138,7 @@ curl -s http://127.0.0.1:8000/v1/compliance/check \
 - 签发：`python scripts/issue_key.py --plan starter --name "team" --dsn data/tenants.db`；Key 只打印一次。
 - 部署端设置 `LCG_KEYS_FILE`（默认 `data/api_keys.json`，0600、已 gitignore）与 `LCG_STORE_DSN`（租户额度 SQLite）；重启后加载。没有持久盘的 PaaS 可把同一份台账 JSON 放进 `LCG_KEYS_JSON` 环境变量兜底。
 - 当前不接自动扣费与账号体系；额度按调用次数计，不按月重置。
+- 申请 Key 用 issue 模板：[`api_key_request.md`](.github/ISSUE_TEMPLATE/api_key_request.md)；部署后自检：`python scripts/verify_deploy.py --base-url https://<domain> --key lcg_live_...`。
 
 ## 商业支持 / Commercial support
 - 开源核心可自由自托管；定制词库、行业插件、私有化部署等需求，请在 Issue 中写明场景与验收标准，范围与排期书面确认；不走站外私下交易或转介绍。

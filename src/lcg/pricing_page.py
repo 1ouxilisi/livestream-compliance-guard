@@ -37,7 +37,7 @@ def render_pricing_html() -> str:
     paypal = (os.environ.get("LCG_PAYPAL_LINK") or "").strip()
     alipay = (os.environ.get("LCG_ALIPAY_QR") or "").strip()
     wechat = (os.environ.get("LCG_WECHAT_QR") or "").strip()
-    issue_url = _GITHUB + "/issues/new?title=API%20key%20request"
+    issue_url = _GITHUB + "/issues/new?template=api_key_request.md&title=API%20key%20request"
     cards = []
     for plan in PLANS.values():
         price = "Free" if plan.price_cny == 0 else f"¥{plan.price_cny}"
