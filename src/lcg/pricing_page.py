@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""lcg.pricing_page —— 公开定价页（单页、零外链）。
+"""lcg.pricing_page —— 公开定价页（单页；除收款二维码外零外链）。
 
 只做“展示套餐 + 收款说明”，不接自动扣费；付款后由人工签发 Key。
 支付链接与联系方式走环境变量，避免把个人账号写死进仓库。
@@ -25,8 +25,18 @@ def _pay_url(base: str, plan) -> str:
     return base
 
 
+def _qr(label: str, url: str) -> str:
+    if not url:
+        return ""
+    safe = html.escape(url, quote=True)
+    return (f'<div class="qr"><img src="{safe}" alt="{html.escape(label)}" loading="lazy">'
+            f'<p>{html.escape(label)}</p></div>')
+
+
 def render_pricing_html() -> str:
     paypal = (os.environ.get("LCG_PAYPAL_LINK") or "").strip()
+    alipay = (os.environ.get("LCG_ALIPAY_QR") or "").strip()
+    wechat = (os.environ.get("LCG_WECHAT_QR") or "").strip()
     issue_url = _GITHUB + "/issues/new?title=API%20key%20request"
     cards = []
     for plan in PLANS.values():
@@ -50,6 +60,14 @@ def render_pricing_html() -> str:
         pay = '<p class="note">Payment link is not configured on this deployment. Open an issue to request a key.</p>'
     else:
         pay = ''
+    qr_block = ""
+    if alipay or wechat:
+        qr_block = f"""
+<div class="steps">
+ <strong>扫码付款（人民币）</strong>
+ <div class="qrs">{_qr("支付宝", alipay)}{_qr("微信支付", wechat)}</div>
+ <p class="desc">扫码后手动输入金额：Starter ¥99 / Pro ¥699；备注写套餐名和邮箱，付款后开 issue 附截图。</p>
+</div>"""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -66,13 +84,16 @@ def render_pricing_html() -> str:
  .mini{{display:inline-block;margin-top:16px;background:#238636;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600;font-size:14px}}
  .muted{{background:#21262d;color:#9aa4b2}}
  .steps{{margin-top:32px;padding:20px;background:#161b22;border:1px solid #262d38;border-radius:14px}}
+ .qrs{{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}} .qr{{text-align:center}}
+ .qr img{{width:180px;height:180px;object-fit:contain;background:#fff;padding:8px;border-radius:12px}}
+ .qr p{{margin:8px 0 0;color:#9aa4b2;font-size:14px}}
  .steps ol{{margin:8px 0 0 20px}} .note{{color:#d29922}}
  footer{{margin-top:32px;color:#6e7681;font-size:13px}}
  a{{color:#58a6ff}}
 </style></head><body><div class="wrap">
 <h1>API pricing</h1>
 <p class="sub">Deterministic compliance checks for live-commerce scripts. Rules-only; no LLM key required.</p>
-<div class="grid">{''.join(cards)}</div>
+<div class="grid">{''.join(cards)}</div>{qr_block}
 <div class="steps">
  <strong>How to get a key</strong>
  <ol>

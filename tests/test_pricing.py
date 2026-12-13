@@ -25,3 +25,19 @@ def test_missing_link_shows_setup_note():
     html = render_pricing_html()
     assert "Payment link not configured" in html
     assert "Payment link is not configured on this deployment" in html
+
+
+def test_cn_qr_codes_are_rendered(monkeypatch):
+    monkeypatch.setenv("LCG_ALIPAY_QR", "https://example.com/alipay.png")
+    monkeypatch.setenv("LCG_WECHAT_QR", "https://example.com/wechat.png")
+    html = render_pricing_html()
+    assert "支付宝" in html
+    assert "微信支付" in html
+    assert "https://example.com/alipay.png" in html
+    assert "https://example.com/wechat.png" in html
+    assert "扫码后手动输入金额" in html
+
+
+def test_cn_qr_codes_are_optional():
+    html = render_pricing_html()
+    assert "扫码付款（人民币）" not in html

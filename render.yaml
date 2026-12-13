@@ -22,3 +22,8 @@ services:
       # 手工签发的 Key 台账（data/api_keys.json 的内容）；免费实例无持久盘，用它兜底
       - key: LCG_KEYS_JSON
         sync: false
+      # 人民币收款码：填图片公网 URL（支付宝 / 微信），扫码后人工填金额
+      - key: LCG_ALIPAY_QR
+        sync: false
+      - key: LCG_WECHAT_QR
+        sync: false

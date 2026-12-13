@@ -37,7 +37,8 @@
 | `LCG_KEY_ROLES` | Key→角色映射，逗号分隔 `key=role`（`viewer`/`operator`/`admin`）；鉴权通过后按角色做工具动作门禁；未配置则上下文不带角色，按未鉴权放行 | 空（不带角色） |
 | `LCG_KEYS_FILE` | 手工签发的 API Key 台账 JSON；启动时加载并注册租户；文件权限应为 0600 且不进仓库 | `data/api_keys.json` |
 | `LCG_KEYS_JSON` | 与 `LCG_KEYS_FILE` 同格式的台账 JSON；用于无持久盘的 PaaS，启动时与文件合并（按 Key 去重） | 空 |
-| `LCG_PAYPAL_LINK` | `/pricing` 页展示的收款链接；不设置则页面提示未配置 | 空 |
+| `LCG_PAYPAL_LINK` | `/pricing` 页展示的 PayPal 收款链接（PayPal.Me 会按套餐拼 `/99CNY`、`/699CNY`）；不设置则页面提示未配置 | 空 |
+| `LCG_ALIPAY_QR` / `LCG_WECHAT_QR` | 支付宝 / 微信收款码图片的公网 URL；设置后 `/pricing` 展示扫码付款区，买家手动输入金额 | 空 |
 | `LCG_IDENTITY_DSN` | 身份 Key 映射存储：空 = 进程内存；文件路径 = 本机 SQLite 落盘；`:memory:` = SQLite 内存库 | 空（内存） |
 | `LCG_STORE_DSN` | 配额 / 用量存储：空 = 进程内存；文件路径 = 本机 SQLite 落盘；`:memory:` = SQLite 内存库 | 空（内存） |
 | `LCG_HTTP_HOST` / `LCG_HTTP_PORT` | HTTP 监听地址 / 端口 | `0.0.0.0` / `8000` |
