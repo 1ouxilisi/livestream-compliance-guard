@@ -26,7 +26,7 @@ import time
 import uuid
 from typing import Any
 
-from starlette.responses import HTMLResponse, JSONResponse
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
 from . import __version__, pipeline, request_ctx, rules_store
@@ -47,7 +47,7 @@ _DEMO_PATH = "/demo"
 _DEMO_API_PATH = "/demo/analyze"
 
 # 公开路径：探活与演示页免鉴权；其余（含 /mcp）在配置了 Key 后必须带 Bearer。
-_PUBLIC_PATHS = {"/healthz", "/pricing", _DEMO_PATH, _DEMO_API_PATH, _DEMO_API_PATH + "/"}
+_PUBLIC_PATHS = {"/", "/healthz", "/pricing", _DEMO_PATH, _DEMO_API_PATH, _DEMO_API_PATH + "/"}
 
 _DEMO_MAX_CHARS = 2000
 _DEMO_RATE_LIMIT = 20
@@ -80,6 +80,11 @@ def _rate_ok(client: str) -> bool:
 
 async def pricing_page(request) -> HTMLResponse:  # noqa: ARG001
     return HTMLResponse(render_pricing_html())
+
+
+async def root_redirect(request) -> RedirectResponse:  # noqa: ARG001
+    """根路径公开跳转到定价页，避免分享出去只看到 401。"""
+    return RedirectResponse("/pricing", status_code=302)
 
 
 async def demo_page(request) -> HTMLResponse:  # noqa: ARG001
@@ -406,6 +411,7 @@ def build_app(token: "str | list[str] | None" = None,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route(_REST_PATH, compliance_check,
                                       methods=["POST"]))
+    app.router.routes.insert(0, Route("/", root_redirect, methods=["GET"]))
     app.router.routes.insert(0, Route("/pricing", pricing_page, methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_PATH, demo_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))
