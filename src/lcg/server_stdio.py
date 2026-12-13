@@ -42,7 +42,9 @@ def _guard(tool_name: str) -> None:
 
 def create_mcp() -> FastMCP:
     """创建一个注册好全部工具的 FastMCP 实例（stdio/HTTP 各自独立调用）。"""
-    mcp = FastMCP(SERVER_NAME)
+    # 公网部署时 FastMCP 默认 host=127.0.0.1 会启用只允许 localhost 的 DNS 重绑定校验，
+    # 导致 /mcp 在 Railway 域名下返回 421；显式绑定 0.0.0.0 以关闭该本地限制。
+    mcp = FastMCP(SERVER_NAME, host="0.0.0.0")
 
     @mcp.tool()
     def scan_text(
