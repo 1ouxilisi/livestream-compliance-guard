@@ -246,8 +246,9 @@ h2{font-size:18px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid 
 .quote{background:var(--panel);border-left:3px solid var(--brand);padding:10px 13px;margin:9px 0;font-size:14px;border-radius:0 8px 8px 0}
 .hint{color:var(--muted);font-size:13px;margin:5px 0}.rewrite{background:var(--brand-soft);border-left:3px solid var(--brand);padding:10px 13px;margin:9px 0;font-size:13.5px;border-radius:0 8px 8px 0}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
-th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--muted);width:34px}
-.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--muted);width:34px}th:nth-child(1){width:44px}
+th:nth-child(3),td:nth-child(3){width:74px}th:nth-child(4),td:nth-child(4){width:146px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .actions{margin:24px 0;display:flex;gap:10px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--brand),var(--brand-deep));color:#fff;text-decoration:none;border:0;border-radius:11px;padding:11px 18px;font:700 14px/1.2 inherit;cursor:pointer;box-shadow:0 7px 18px rgba(15,107,87,.18)}
 .btn:hover{filter:brightness(1.06)}
