@@ -118,7 +118,7 @@ ANNOTATE_JS = r"""<script>
     if(ctrl)ctrl.abort();
     ctrl=new AbortController();
     var sel=document.getElementById('industrySel');
-    var body={text:text,industry:(sel&&sel.value)||'general',platform:'douyin'};
+    var body={text:text,industry:(sel&&sel.value)||'jadeite',platform:'douyin'};
     fetch('/api/annotate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal})
       .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
       .then(render)
@@ -550,8 +550,8 @@ select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shad
 
 def render_audit_form(error: str = "") -> str:
     industry_options = "".join(
-        f'<option value="{_esc(key)}">{_esc(label)}</option>'
-        for key, label in (("general", "通用"), ("jadeite", "翡翠"), ("food", "食品/保健食品"), ("cosmetics", "化妆品"))
+        f'<option value="{_esc(key)}"{" selected" if key == "jadeite" else ""}>{_esc(label)}</option>'
+        for key, label in (("jadeite", "翡翠"), ("general", "通用"), ("food", "食品/保健食品"), ("cosmetics", "化妆品"))
     )
     platform_options = "".join(
         f'<option value="{_esc(key)}">{_esc(label)}</option>'
