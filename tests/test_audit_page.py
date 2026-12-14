@@ -118,7 +118,7 @@ def test_report_offers_copy_all_rewrites():
     """商家要能一键把改法复制进提词器，而不是逐条手抄。"""
     html = build_audit_report("全网最低价，最后一天", industry="jadeite", platform="douyin")
     assert 'id="copyFixes"' in html
-    assert "复制全部改法" in html
+    assert "复制重点改法" in html
     assert "navigator.clipboard" in html
 
 

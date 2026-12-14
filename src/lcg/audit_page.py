@@ -21,7 +21,7 @@ from .brand import BRAND
 from .theme import CONTACT_ONCLICK, HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
 from .ui_js import INDUSTRY_JS
 
-COPY_JS = """<script>
+COPY_JS = r"""<script>
 (function(){
   var btn=document.getElementById('copyFixes');
   if(!btn)return;
@@ -40,7 +40,7 @@ COPY_JS = """<script>
     var lines=collect();
     if(!lines.length){btn.textContent='这份报告没有高危句';return;}
     var text='开播前 · 可照念改法（'+lines.length+' 句）\n\n'+lines.join('\n\n');
-    function done(){btn.textContent='已复制 '+lines.length+' 句';setTimeout(function(){btn.textContent='复制全部改法';},2200);}
+    function done(){btn.textContent='已复制 '+lines.length+' 句';setTimeout(function(){btn.textContent='复制重点改法';},2200);}
     function fallback(){
       var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
       document.body.appendChild(ta);ta.select();
@@ -458,7 +458,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <div class="actions">
   {contact_btn}
   <button class="btn light" onclick="window.print()">打印 / 另存 PDF</button>
-  <button class="btn light" id="copyFixes" type="button">复制全部改法</button>
+  <button class="btn light" id="copyFixes" type="button">复制重点改法</button>
   <a class="btn alt" href="/audit">再测一份</a>
   <a class="btn light" href="/demo">单句试测</a>
 </div>
