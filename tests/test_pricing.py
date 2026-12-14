@@ -90,3 +90,10 @@ def test_contact_block_shows_wechat_and_qr(monkeypatch):
     assert "扫码付款" in html
     assert "https://example.com/pay.png" in html
 
+
+
+def test_pricing_answers_common_questions():
+    html = render_pricing_html()
+    assert "付款前会问的四件事" in html
+    assert "稿子会不会外泄" in html
+    assert "能直接审语音吗" in html

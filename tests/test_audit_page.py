@@ -112,3 +112,16 @@ def test_report_time_uses_china_timezone():
 
     offset = _now_local().utcoffset()
     assert offset is not None and offset.total_seconds() == 8 * 3600
+
+
+def test_report_offers_copy_all_rewrites():
+    """商家要能一键把改法复制进提词器，而不是逐条手抄。"""
+    html = build_audit_report("全网最低价，最后一天", industry="jadeite", platform="douyin")
+    assert 'id="copyFixes"' in html
+    assert "复制全部改法" in html
+    assert "navigator.clipboard" in html
+
+
+def test_report_states_privacy():
+    html = build_audit_report("全网最低价", industry="general", platform="douyin")
+    assert "原文只在本次请求内处理" in html

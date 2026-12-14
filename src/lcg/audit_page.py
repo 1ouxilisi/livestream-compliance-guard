@@ -19,6 +19,41 @@ from typing import Any
 from . import aggregator, pipeline, rewrite_lib, rules_store
 from .brand import BRAND
 from .theme import CONTACT_ONCLICK, HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
+from .ui_js import INDUSTRY_JS
+
+COPY_JS = """<script>
+(function(){
+  var btn=document.getElementById('copyFixes');
+  if(!btn)return;
+  function collect(){
+    return Array.prototype.map.call(document.querySelectorAll('.fix'),function(b,i){
+      var q=b.querySelector('.quote');var say=[];
+      Array.prototype.forEach.call(b.querySelectorAll('.say-item'),function(el){
+        var c=el.cloneNode(true);var t=c.querySelector('.say-tag');if(t)t.remove();
+        var s=(c.textContent||'').trim();if(s)say.push(s);
+      });
+      if(!say.length)return '';
+      return (i+1)+'. '+((q&&q.textContent)||'').trim()+'\n   改法：'+say.join('\n   或：');
+    }).filter(Boolean);
+  }
+  btn.addEventListener('click',function(){
+    var lines=collect();
+    if(!lines.length){btn.textContent='这份报告没有高危句';return;}
+    var text='开播前 · 可照念改法（'+lines.length+' 句）\n\n'+lines.join('\n\n');
+    function done(){btn.textContent='已复制 '+lines.length+' 句';setTimeout(function(){btn.textContent='复制全部改法';},2200);}
+    function fallback(){
+      var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');done();}catch(e){btn.textContent='复制失败，请手动选择';}
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(fallback);}
+    else{fallback();}
+  });
+})();
+</script>"""
+
+
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
 LEVEL_COLOR = {"high": "#b91c1c", "medium": "#c2410c", "low": "#a16207", "clean": "#15803d"}
@@ -362,6 +397,7 @@ function fillSample(){{
 }}
 </script>
 </div>
+{INDUSTRY_JS}
 {bottom_nav("audit")}
 </body></html>'''
 
@@ -422,6 +458,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <div class="actions">
   {contact_btn}
   <button class="btn light" onclick="window.print()">打印 / 另存 PDF</button>
+  <button class="btn light" id="copyFixes" type="button">复制全部改法</button>
   <a class="btn alt" href="/audit">再测一份</a>
   <a class="btn light" href="/demo">单句试测</a>
 </div>
@@ -430,7 +467,8 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <h2>问题类型</h2>{_category_bars(summary)}
 <h2>全部待整改</h2>{_review_table(rows)}
 {contact}
-<footer>本报告由{_esc(BRAND)} {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
+<footer>本报告由{_esc(BRAND)} {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围；原文只在本次请求内处理，不写入数据库、不上传第三方模型。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
 </div>
+{COPY_JS}
 {bottom_nav("audit")}
 </body></html>'''

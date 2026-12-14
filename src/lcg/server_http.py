@@ -55,6 +55,7 @@ from .keys import (
 from .pricing_page import render_pricing_html
 from .server_stdio import create_mcp
 from .tenant import UsageMeter, quota_store_from_env
+from .theme import THEME_CSS
 
 _DEMO_PATH = "/demo"
 _DEMO_API_PATH = "/demo/analyze"
@@ -68,6 +69,11 @@ _PUBLIC_PATHS = {
     "/sw.js",
 }
 _STATIC_DIR = Path(__file__).parent / "static"
+
+
+def _is_protected(path: str) -> bool:
+    """只有 /mcp 与 /v1/* 是付费接口，其余路径公开；未知路径走 404。"""
+    return path == "/mcp" or path.startswith("/mcp/") or path.startswith("/v1/")
 
 _DEMO_MAX_CHARS = 2000
 _DEMO_RATE_LIMIT = 20
@@ -262,7 +268,7 @@ class BearerAuthASGI:
     async def __call__(self, scope, receive, send) -> None:
         path = scope.get("path") or ""
         if (scope["type"] != "http" or not self.tokens
-                or path in _PUBLIC_PATHS or path.startswith("/static/")):
+                or not _is_protected(path)):
             return await self.app(scope, receive, send)
         headers = {k.decode("latin1").lower(): v.decode("latin1")
                    for k, v in scope.get("headers", [])}
@@ -292,6 +298,63 @@ class BearerAuthASGI:
             status_code=401,
             headers={"WWW-Authenticate": "Bearer"})
         await resp(scope, receive, send)
+
+
+_SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' data: https:; "
+        "style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
+        "connect-src 'self'; font-src 'self' data:; base-uri 'self'; "
+        "form-action 'self'; frame-ancestors 'self'"),
+    "Strict-Transport-Security": "max-age=31536000",
+}
+
+
+class SecurityHeadersASGI:
+    """给所有响应补安全头（含 401/404），不改业务逻辑。"""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                existing = {k.decode("latin1").lower() for k, _ in headers}
+                for key, value in _SECURITY_HEADERS.items():
+                    if key.lower() not in existing:
+                        headers.append((key.encode("latin1"), value.encode("latin1")))
+                message["headers"] = headers
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
+
+async def not_found(request, exc):  # noqa: ARG001
+    """品牌化 404：链接失效时也给出下一步，而不是一行 Not Found。"""
+    html = f"""<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>页面不在了 — {BRAND}</title><style>{THEME_CSS}
+.btn{{display:inline-block;background:var(--brand);color:#fff;padding:11px 20px;border-radius:10px;font-weight:600;margin:0 8px 8px 0}}
+.btn.light{{background:#fff;color:var(--brand);border:1px solid var(--line)}}
+</style></head>
+<body><div class="page" style="max-width:640px;margin:14vh auto;padding:0 22px">
+<p class="eyebrow">404</p>
+<h1 style="font-size:40px;margin:6px 0 12px">这条链接不在了。</h1>
+<p style="color:#66736b;margin:0 0 22px">可能是地址打错，或页面换了位置。三个入口还能用。</p>
+<div class="actions"><a class="btn" href="/audit">整场体检</a>
+<a class="btn light" href="/audit?sample=1">看示例报告</a>
+<a class="btn light" href="/app">回首页</a></div>
+</div></body></html>"""
+    return HTMLResponse(html, status_code=404)
 
 
 async def healthz(request) -> JSONResponse:  # noqa: ARG001
@@ -542,6 +605,8 @@ def build_app(token: "str | list[str] | None" = None,
                         else _parse_key_roles(key_roles))
         app.add_middleware(BearerAuthASGI, tokens=tokens, meter=store_meter,
                            key_tenants=mapping, key_roles=role_mapping)
+    app.add_middleware(SecurityHeadersASGI)
+    app.add_exception_handler(404, not_found)
     if _STATIC_DIR.is_dir():
         app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
     return app

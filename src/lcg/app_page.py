@@ -31,6 +31,10 @@ APP_CSS = """
 .hero-actions .ghost{border:1px solid rgba(255,255,255,.24);color:#fff;background:rgba(255,255,255,.06)}
 .hero-tags{position:relative;z-index:1;display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
 .hero-tags span{font-size:11.5px;color:#c9ded5;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 9px}
+.proof{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 0}
+.proof div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.proof b{display:block;font-size:20px;line-height:1.1;color:var(--brand-deep)}
+.proof span{display:block;font-size:11px;color:var(--muted);line-height:1.35;margin-top:3px}
 .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 0}
 .quick{position:relative;display:block;background:#fff;border:1px solid var(--line);border-radius:18px;padding:17px 18px 16px;color:var(--ink);text-decoration:none;box-shadow:var(--shadow-sm)}
 .quick:hover{border-color:#cfe2d8;box-shadow:0 12px 28px rgba(22,33,28,.10)}
@@ -106,6 +110,12 @@ def render_app_html() -> str:
   </div>
   <div class="hero-tags"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span></div>
  </section>
+
+ <div class="proof">
+  <div><b>16 句</b><span>实测，9 处高危全标出</span></div>
+  <div><b>0 误报</b><span>18 句干净话术</span></div>
+  <div><b>168 句</b><span>改法反检，0 再违规</span></div>
+ </div>
 
  <div class="quick-grid">
   <a class="quick" href="/audit"><span class="quick-icon">{_icon("audit")}</span><b>整场体检</b><small>粘整场稿，逐句出报告</small><em>→</em></a>

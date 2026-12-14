@@ -6,12 +6,24 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
-from .brand import BRAND, MARK, TAGLINE
+from .brand import BRAND, DESCRIPTION, MARK, SITE_URL, TAGLINE
 
 HEAD_EXTRA = (
     '<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">'
     '<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">'
     '<link rel="manifest" href="/manifest.webmanifest">'
+    f'<meta name="description" content="{DESCRIPTION}">'
+    f'<meta property="og:type" content="website">'
+    f'<meta property="og:site_name" content="{BRAND}">'
+    f'<meta property="og:title" content="{BRAND} · 直播话术体检">'
+    f'<meta property="og:description" content="{DESCRIPTION}">'
+    f'<meta property="og:url" content="{SITE_URL}/app">'
+    f'<meta property="og:image" content="{SITE_URL}/static/og.png">'
+    '<meta property="og:locale" content="zh_CN">'
+    '<meta name="twitter:card" content="summary_large_image">'
+    f'<meta name="twitter:title" content="{BRAND} · 直播话术体检">'
+    f'<meta name="twitter:description" content="{DESCRIPTION}">'
+    f'<meta name="twitter:image" content="{SITE_URL}/static/og.png">'
     '<meta name="theme-color" content="#0f6b57">'
     '<meta name="apple-mobile-web-app-capable" content="yes">'
     '<meta name="apple-mobile-web-app-status-bar-style" content="default">'

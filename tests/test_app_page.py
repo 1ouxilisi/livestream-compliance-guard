@@ -77,3 +77,13 @@ def test_brand_name_is_configurable(monkeypatch):
     finally:
         monkeypatch.delenv("LCG_BRAND")
         importlib.reload(brand)
+
+
+def test_home_shows_proof_numbers():
+    from lcg.app_page import render_app_html
+
+    html = render_app_html()
+    assert "9 处高危全标出" in html
+    assert "168" in html
+    assert 'property="og:image"' in html
+    assert "static/og.png" in html

@@ -312,7 +312,7 @@ async def test_http_audit_records_key_id(monkeypatch, tmp_path):
 
 @pytest.mark.asyncio
 async def test_public_assets_and_favicon_are_not_blocked():
-    """站点图标、robots 与内置二维码必须免鉴权可用；/rules 仍需 Bearer。"""
+    """站点图标、robots 与内置二维码必须免鉴权可用；未知路径给 404。"""
     import httpx
 
     server, task, port = await _serve("t0ken")
@@ -328,7 +328,14 @@ async def test_public_assets_and_favicon_are_not_blocked():
                 assert r.status_code == 200, path
                 assert ctype in r.headers["content-type"], path
                 assert len(r.content) > min_size, path
-            assert (await client.get(f"http://127.0.0.1:{port}/rules")).status_code == 401
+            # 未知路径给 404，不再把所有非公开路径都判成 401
+            missing = await client.get(f"http://127.0.0.1:{port}/rules")
+            assert missing.status_code == 404
+            assert "这条链接不在了" in missing.text
+            page = await client.get(f"http://127.0.0.1:{port}/app")
+            assert page.headers["x-content-type-options"] == "nosniff"
+            assert "frame-ancestors" in page.headers["content-security-policy"]
+            assert page.headers["x-frame-options"] == "SAMEORIGIN"
 
             man = await client.get(f"http://127.0.0.1:{port}/manifest.webmanifest")
             assert man.status_code == 200

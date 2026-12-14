@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from .brand import BRAND
 from .theme import HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
+from .ui_js import INDUSTRY_JS
 
 DEMO_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -182,10 +183,11 @@ __TOPBAR__
 })();
 </script>
 __BOTTOMNAV__
+__INDUSTRY_JS__
 </body>
 </html>
 """
 
-DEMO_HTML = DEMO_TEMPLATE.replace("__THEME__", THEME_CSS).replace("__HEAD__", HEAD_EXTRA).replace("__BRAND__", BRAND).replace(
+DEMO_HTML = DEMO_TEMPLATE.replace("__THEME__", THEME_CSS).replace("__HEAD__", HEAD_EXTRA).replace("__BRAND__", BRAND).replace("__INDUSTRY_JS__", INDUSTRY_JS).replace(
     "__TOPBAR__", topbar("audit", contact=False)).replace(
     "__BOTTOMNAV__", bottom_nav("audit"))

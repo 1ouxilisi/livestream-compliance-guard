@@ -240,6 +240,12 @@ h1 em{{font-style:normal;color:var(--brand)}}
 .flow-step{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 20px;box-shadow:var(--shadow-sm)}}
 .flow-step span{{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.1em}}
 .flow-step h3{{font-size:17px;margin:8px 0 6px}} .flow-step p{{color:var(--muted);font-size:13.5px;margin:0}}
+.faq details{{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 10px}}
+.faq summary{{cursor:pointer;font-weight:700;font-size:15px;list-style:none}}
+.faq summary::-webkit-details-marker{{display:none}}
+.faq summary:after{{content:"+";float:right;color:var(--muted);font-weight:400}}
+.faq details[open] summary:after{{content:"–"}}
+.faq p{{color:var(--muted);font-size:14px;margin:9px 0 0;line-height:1.6}}
 .duo{{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-top:28px}}
 .steps{{padding:24px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm)}}
 .duo .steps{{margin-top:0}}
@@ -321,6 +327,15 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
  <div><p class="eyebrow">只看报告</p><h2>不会用 API？只看报告也行</h2><p>把稿子粘进体检页，直接生成可打印、可转发的 HTML 报告；每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p></div>
  <div class="report-cta-actions"><a class="mini" href="/audit">免费生成体检报告</a><a class="mini muted" href="/audit?sample=1">先看一份示例</a></div>
 </div>
+<section class="section">
+ <div class="section-head"><p class="eyebrow">常见问题</p><h2>付款前会问的四件事</h2></div>
+ <div class="faq">
+  <details><summary>免费那场怎么跑？</summary><p>把最近一场的稿子或回放发我，24 小时内出一份报告；不用留手机号，看报告觉得不准可以不付。</p></details>
+  <details><summary>稿子会不会外泄？</summary><p>只用于本次体检，不公开发布、不训练模型；报告发出后不留存原文，也不写入数据库。</p></details>
+  <details><summary>改完还会不会被平台判？</summary><p>它降低踩线概率，不等于平台免责；最终以平台审核和监管判定为准，报告里也写明了这一点。</p></details>
+  <details><summary>能直接审语音吗？</summary><p>目前以文字稿为主；语音要先转写，翡翠术语的转写准确率正在用真实录音验证，验证完会写进产品说明。</p></details>
+ </div>
+</section>
 {duo_html}
 <details>
  <summary>给开发者：API / MCP 怎么接</summary>
