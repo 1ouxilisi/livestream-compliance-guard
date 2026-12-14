@@ -99,11 +99,15 @@ def test_v113_simulated_script_gaps():
     cases = [
         ("拍下后联系客服改价，别在平台付款", "站外导流/违规交易"),
         ("比同行便宜一半，别人家都是坑你的", "价格表述（需举证）"),
-        ("这个价格仅限今天，明天就涨价", "价格表述（需举证）"),
+        ("这个价格仅限今天，明天就涨价", "虚假/误导宣传"),
     ]
     for text, category in cases:
         r = engine.detect(text, "jadeite", "douyin")
         assert any(h["category"] == category for h in r["hits"]), (text, r["hits"])
+
+    # 价格时限按高危虚假宣传处理，和“今天最后一天”同级
+    deadline = engine.detect("这个价格仅限今天，明天就涨价", "jadeite", "douyin")
+    assert deadline["risk_level"] == "high"
 
     # 正常的站内改价/发货描述不能被带偏
     for text in (
