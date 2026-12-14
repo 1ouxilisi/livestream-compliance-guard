@@ -17,12 +17,14 @@ import re
 from typing import Any
 
 from . import aggregator, engine, pipeline, rules_store
+from .theme import THEME_CSS, topbar
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
 LEVEL_COLOR = {"high": "#b91c1c", "medium": "#c2410c", "low": "#a16207", "clean": "#15803d"}
 LEVEL_BG = {"high": "#fef2f2", "medium": "#fff7ed", "low": "#fefce8", "clean": "#f0fdf4"}
 RANK = {"high": 3, "medium": 2, "low": 1, "clean": 0}
 INDUSTRY_CN = {"general": "", "jadeite": "翡翠", "food": "食品", "cosmetics": "化妆品"}
+INDUSTRY_LABEL = {"general": "通用", "jadeite": "翡翠", "food": "食品/保健食品", "cosmetics": "化妆品"}
 PLATFORM_CN = {"douyin": "抖音", "kuaishou": "快手", "shipinhao": "视频号", "taobao": "淘宝直播"}
 
 MAX_CHARS = 5000
@@ -227,57 +229,72 @@ def _review_table(rows: list[dict[str, Any]]) -> str:
 <tbody>{''.join(body)}</tbody></table>{more}'''
 
 
-CSS = """
-:root{--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--panel:#f9fafb;--brand:#0f766e}
-*{box-sizing:border-box}
-body{margin:0;background:#fff;color:var(--ink);font:15px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-a{color:var(--brand)}
-.page{max-width:900px;margin:0 auto;padding:48px 40px}
-h1{font-size:28px;margin:0 0 6px}h2{font-size:18px;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.meta{color:var(--muted);font-size:13px}
-.cards{display:flex;gap:12px;margin:22px 0 8px;flex-wrap:wrap}
-.card{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel)}
-.card b{display:block;font-size:26px;line-height:1.2}.card span{color:var(--muted);font-size:12px}
-.bar{display:flex;align-items:center;gap:10px;margin:6px 0}.bar i{display:block;height:10px;border-radius:5px;background:var(--brand)}
-.bar span{font-size:13px;color:var(--muted);min-width:76px}.bar em{font-style:normal;font-size:13px;color:var(--muted)}
-.fix{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0;background:#fff}
-.fix-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}.fix-head .num{font-size:12px;color:var(--muted)}
-.quote{background:var(--panel);border-left:3px solid var(--brand);padding:9px 12px;margin:8px 0;font-size:14px}
-.hint{color:var(--muted);font-size:13px;margin:4px 0}.rewrite{background:#ecfdf5;border-left:3px solid #047857;padding:9px 12px;margin:8px 0;font-size:13.5px}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+CSS = THEME_CSS + """
+.page{max-width:900px;margin:28px auto 64px;padding:46px 48px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;color:var(--brand);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin:0 0 12px}
+.eyebrow:before{content:"";width:18px;height:2px;background:var(--gold);border-radius:2px}
+h1{font-size:31px;line-height:1.25;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:18px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.meta{color:var(--muted);font-size:13px;line-height:1.75}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:15px 17px;background:linear-gradient(180deg,#fff,#f8faf8);box-shadow:var(--shadow-sm)}
+.card b{display:block;font-size:28px;line-height:1.15}.card span{color:var(--muted);font-size:12px}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0}.bar i{display:block;height:10px;border-radius:5px;background:var(--brand);opacity:.9}
+.bar span{font-size:13px;color:var(--muted);min-width:76px}.bar em{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap;flex:none}
+.fix{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0;background:#fff;box-shadow:var(--shadow-sm)}
+.fix-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}.fix-head .num{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.quote{background:var(--panel);border-left:3px solid var(--brand);padding:10px 13px;margin:9px 0;font-size:14px;border-radius:0 8px 8px 0}
+.hint{color:var(--muted);font-size:13px;margin:5px 0}.rewrite{background:var(--brand-soft);border-left:3px solid var(--brand);padding:10px 13px;margin:9px 0;font-size:13.5px;border-radius:0 8px 8px 0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
 th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--muted);width:34px}
-.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
-.contact{margin:28px 0 0;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.actions{margin:24px 0;display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--brand),var(--brand-deep));color:#fff;text-decoration:none;border:0;border-radius:11px;padding:11px 18px;font:700 14px/1.2 inherit;cursor:pointer;box-shadow:0 7px 18px rgba(15,107,87,.18)}
+.btn:hover{filter:brightness(1.06)}
+.btn.alt{background:#24332c}.btn.light{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.contact{margin:30px 0 0;padding:22px 24px;border:1px solid #cfe2d8;border-radius:16px;background:linear-gradient(135deg,#f0f8f3,#fff)}
 .contact h2{margin:0 0 6px;border:0;padding:0}
-.contact p{margin:6px 0}
-.contact-qr{display:flex;align-items:center;gap:16px;margin-top:12px}
-.contact-qr img{width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px}
+.contact p{margin:6px 0;color:var(--muted)}
+.contact-qr{display:flex;align-items:center;gap:18px;margin-top:14px}
+.contact-qr img{width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px}
 .contact-qr p{margin:0;color:var(--muted);font-size:13px}
 .contact-wechat{font-size:14px}
-.note{color:var(--muted);font-size:12.5px;margin-top:8px}
+.note{color:var(--muted);font-size:12.5px;margin-top:10px}
 .dev-link{font-size:12px}
-.actions{margin:20px 0;display:flex;gap:10px;flex-wrap:wrap}
-.btn{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:9px 14px;font:600 14px/1.2 inherit;cursor:pointer}
-.btn.alt{background:#21262d}.btn.light{background:#e5e7eb;color:#111827}
-footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+textarea{width:100%;min-height:230px;padding:15px 16px;border:1px solid #d6dfd9;border-radius:14px;font:14px/1.8 inherit;resize:vertical;background:#fbfcfa;transition:border-color .15s,box-shadow .15s}
+textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(15,107,87,.10)}
+.row{display:grid;grid-template-columns:160px 160px 1fr;gap:14px;margin:16px 0}
+.row label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);letter-spacing:.03em}
+select,input[type=text]{width:100%;padding:10px 12px;border:1px solid #d6dfd9;border-radius:10px;font:14px inherit;background:#fff;color:var(--ink)}
+select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(15,107,87,.10)}
+.error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:10px;padding:10px 12px}
 @media (max-width:640px){
  body{font-size:14px}
- .page{padding:24px 14px}
- h1{font-size:22px}
- h2{font-size:16px;margin-top:24px}
- .cards{gap:8px}
- .card{min-width:calc(50% - 4px);padding:10px 12px}
- .card b{font-size:22px}
+ .topbar{position:static}
+ .page{margin:12px 10px 40px;padding:24px 18px;border-radius:16px}
+ h1{font-size:24px}
+ h2{font-size:16px;margin-top:26px}
+ .cards{grid-template-columns:repeat(2,1fr);gap:9px}
+ .card{padding:12px 14px}
+ .card b{font-size:23px}
  .actions{flex-direction:column}
  .actions .btn,.actions button{width:100%;text-align:center}
+ .row{grid-template-columns:1fr 1fr;gap:10px}
+ .row .grow{grid-column:1 / -1}
  table{display:block;overflow-x:auto;white-space:nowrap}
  th,td{padding:7px 9px}
  .quote{font-size:13px}
- .contact{padding:14px 14px}
+ .contact{padding:16px}
  .contact-qr{flex-direction:column;align-items:flex-start}
  .contact-qr img{width:160px;height:160px}
 }
-@media print{body{font-size:12.5px}.page{padding:0;max-width:none}.actions,.contact{display:none}.card,tr,.fix{break-inside:avoid}}
+@media print{
+ body{font-size:12.5px;background:#fff}
+ .page{padding:0;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none}
+ .actions,.contact{display:none}
+ .card,tr,.fix{break-inside:avoid;box-shadow:none}
+}
 """
 
 
@@ -291,24 +308,23 @@ def render_audit_form(error: str = "") -> str:
         for key, label in (("douyin", "抖音"), ("kuaishou", "快手"), ("shipinhao", "视频号"), ("taobao", "淘宝直播"))
     )
     error_block = f'<p class="error">{_esc(error)}</p>' if error else ""
+    contact_html = _contact_block()
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>整场话术体检 — 直播合规守卫</title>
-<style>{CSS}
-textarea{{width:100%;min-height:220px;padding:12px;border:1px solid #d1d5db;border-radius:10px;font:14px/1.7 inherit;resize:vertical}}
-.row{{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}}
-label{{font-size:13px;color:var(--muted)}}select{{margin-left:6px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:14px inherit;background:#fff}}
-.error{{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:10px 12px}}
-</style></head><body><div class="page">
+<title>整场话术体检 — 直播合规体检</title>
+<style>{CSS}</style></head><body>
+{topbar("audit", contact=bool(contact_html))}
+<div class="page">
+<p class="eyebrow">免费体检 · 商家版</p>
 <h1>整场直播话术体检</h1>
-<p class="meta">粘贴整场话术（换行或句号都能切句，最多 {MAX_CHARS} 字），直接生成可打印/转发的合规体检报告。纯规则、本地判定、不上传第三方模型。</p>
+<p class="meta">粘贴整场话术（换行或句号都能切句，最多 {MAX_CHARS} 字），直接生成可打印、可转发的合规体检报告。纯规则、本地判定、不上传第三方模型。</p>
 {error_block}
 <form method="post" action="/audit">
   <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
   <div class="row">
     <label>行业<select name="industry">{industry_options}</select></label>
     <label>平台<select name="platform">{platform_options}</select></label>
-    <label>标题<input name="title" maxlength="60" placeholder="可选，如：XX 翡翠直播间" style="margin-left:6px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:14px inherit;width:220px"></label>
+    <label class="grow">报告标题<input type="text" name="title" maxlength="60" placeholder="可选，如：XX 翡翠直播间"></label>
   </div>
   <div class="actions">
     <button class="btn" type="submit">生成体检报告</button>
@@ -317,7 +333,7 @@ label{{font-size:13px;color:var(--muted)}}select{{margin-left:6px;padding:8px 10
     <a class="btn light" href="/demo">单句试测</a>
   </div>
 </form>
-{_contact_block()}
+{contact_html}
 <p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不上传第三方，不保存。<br><span class="dev-link">开发者：<a href="/pricing">API / MCP 接入说明</a></span></p>
 <script>
 function fillSample(){{
@@ -358,9 +374,12 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
                    if contact else "")
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{_esc(title_text)}</title><style>{CSS}</style></head><body><div class="page">
+<title>{_esc(title_text)}</title><style>{CSS}</style></head><body>
+{topbar("audit", contact=bool(contact))}
+<div class="page">
+<p class="eyebrow">合规体检报告</p>
 <h1>{_esc(title_text)}</h1>
-<p class="meta">生成时间 {_esc(generated)} · 行业 {_esc(industry)} · 平台 {_esc(platform)} · 规则版本 {_esc(rules_version)} · 共 {summary["segments"]} 句</p>
+<p class="meta">生成时间 {_esc(generated)} · 行业 {_esc(INDUSTRY_LABEL.get(industry, industry))} · 平台 {_esc(PLATFORM_CN.get(platform, platform))} · 规则版本 {_esc(rules_version)} · 共 {summary["segments"]} 句</p>
 <div class="cards">
   <div class="card"><b style="color:{LEVEL_COLOR["high"]}">{high}</b><span>高危</span></div>
   <div class="card"><b style="color:{LEVEL_COLOR["medium"]}">{medium}</b><span>中风险</span></div>
@@ -379,5 +398,5 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <h2>问题类型</h2>{_category_bars(summary)}
 <h2>全部待整改</h2>{_review_table(rows)}
 {contact}
-<footer>本报告由 livestream-compliance-guard {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
+<footer>本报告由直播合规体检 {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
 </div></body></html>'''

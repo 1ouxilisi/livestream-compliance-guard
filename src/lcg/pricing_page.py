@@ -12,6 +12,7 @@ import html
 import os
 
 from .plans import PLANS
+from .theme import THEME_CSS, topbar
 
 _GITHUB = "https://github.com/1ouxilisi/livestream-compliance-guard"
 
@@ -127,8 +128,9 @@ def render_pricing_html() -> str:
     cards = []
     for plan in PLANS.values():
         copy = _PLAN_COPY[plan.id]
+        featured = " featured" if plan.id == "starter" else ""
         cards.append(f"""
-        <article class="card">
+        <article class="card{featured}">
           <div class="badge">{html.escape(copy["badge"])}</div>
           <h2>{html.escape(copy["name"])}</h2>
           <p class="price">{copy["price"]}<span>{copy["unit"]}</span></p>
@@ -170,81 +172,160 @@ def render_pricing_html() -> str:
     elif pay_note:
         qr_block = f'<div class="steps" id="pay"><h2>怎么付款</h2>{pay_note}</div>'
 
+    duo_html = ""
+    if qr_block or contact_html:
+        duo_html = f'<div class="duo">{qr_block}{contact_html}</div>'
+
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>直播合规体检 — 价格</title>
 <style>
- body{{margin:0;background:#0e1116;color:#e6edf3;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}}
- .wrap{{max-width:960px;margin:0 auto;padding:44px 22px}}
- h1{{font-size:32px;margin:0 0 10px;letter-spacing:.5px}}
- .sub{{color:#9aa4b2;margin:0 0 20px;max-width:760px}}
- .hero-actions{{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}}
- .hero-actions .mini{{margin-top:0}}
- .lead{{background:#161b22;border:1px solid #262d38;border-radius:14px;padding:18px 20px;margin:0 0 26px;color:#c9d1d9}}
- .lead b{{color:#7ee787}}
- .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}}
- .card{{position:relative;background:#161b22;border:1px solid #262d38;border-radius:14px;padding:22px;display:flex;flex-direction:column}}
- .card h2{{font-size:19px;margin:0 0 8px}} .en{{font-size:12px;color:#6e7681;font-weight:400}}
- .badge{{font-size:12px;color:#7ee787;margin-bottom:10px}}
- .price{{font-size:30px;margin:0;color:#7ee787}} .price span{{font-size:13px;color:#9aa4b2}}
- .quota{{margin:10px 0 8px;color:#58a6ff;font-size:14px}}
- .desc{{color:#9aa4b2;font-size:14px;margin:0 0 4px;flex:1}}
- .mini{{display:inline-block;margin-top:16px;background:#238636;color:#fff;text-decoration:none;padding:9px 15px;border-radius:8px;font-weight:600;font-size:14px;text-align:center}}
- .muted{{background:#21262d;color:#9aa4b2}}
- .steps{{margin-top:26px;padding:22px;background:#161b22;border:1px solid #262d38;border-radius:14px}}
- .steps h2{{font-size:20px;margin:0 0 8px}}
- .qrs{{display:flex;gap:24px;flex-wrap:wrap;margin:14px 0}} .qr{{text-align:center}}
- .qr img{{width:180px;height:180px;object-fit:contain;background:#fff;padding:8px;border-radius:12px}}
- .qr p{{margin:8px 0 0;color:#9aa4b2;font-size:14px}}
- .note{{color:#d29922;font-size:14px;margin:12px 0 0}}
- .steps ol{{margin:10px 0 0 20px;color:#c9d1d9}} .steps li{{margin:6px 0}}
- .contact-wechat{{color:#c9d1d9;font-size:15px;margin:12px 0 0}}
- details{{margin-top:26px;padding:18px 22px;background:#161b22;border:1px solid #262d38;border-radius:14px}}
- summary{{cursor:pointer;color:#58a6ff;font-weight:600}}
- code{{background:#21262d;padding:2px 6px;border-radius:5px;font-size:13px}}
- footer{{margin-top:30px;color:#6e7681;font-size:13px}}
- a{{color:#58a6ff}}
- @media (max-width:640px){{
-  .wrap{{padding:32px 16px}}
-  h1{{font-size:26px}}
-  .hero-actions{{flex-direction:column}}
-  .hero-actions .mini{{width:100%;text-align:center}}
-  .qrs{{gap:16px}}
-  .qr img{{width:160px;height:160px}}
- }}
-</style></head><body><div class="wrap">
-<h1>直播合规体检</h1>
-<p class="sub">开播前 10 分钟，把整场口播稿粘进来，标出会被平台限流、下架的句子，并给出能直接改的说法。</p>
-<div class="hero-actions">
- <a class="mini" href="/audit">免费体检一场</a>
- <a class="mini muted" href="/audit?sample=1">先看示例报告</a>
- {contact_btn}
+{THEME_CSS}
+.wrap{{max-width:1080px;margin:0 auto;padding:0 22px 70px}}
+.hero{{display:grid;grid-template-columns:1.12fr .88fr;gap:46px;align-items:center;padding:60px 0 34px}}
+.eyebrow{{display:inline-flex;align-items:center;gap:8px;color:var(--brand);font-size:12px;font-weight:700;letter-spacing:.14em;margin:0 0 14px}}
+.eyebrow:before{{content:"";width:20px;height:2px;background:var(--gold);border-radius:2px}}
+h1{{font-size:44px;line-height:1.16;margin:0 0 16px;letter-spacing:-.035em;font-weight:800}}
+h1 em{{font-style:normal;color:var(--brand)}}
+.sub{{color:var(--muted);font-size:17px;margin:0 0 24px;max-width:620px}}
+.hero-actions{{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}}
+.trust{{display:flex;gap:8px;flex-wrap:wrap}}
+.trust span{{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.7);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 11px;font-size:12.5px}}
+.trust span:before{{content:"✓";color:var(--brand);font-weight:700}}
+.preview-card{{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 22px 18px;box-shadow:var(--shadow);position:relative;transform:rotate(.6deg)}}
+.preview-head{{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);letter-spacing:.05em}}
+.preview-dot{{width:7px;height:7px;border-radius:50%;background:var(--brand)}}
+.preview-label{{margin-left:auto;background:var(--gold-soft);color:#8b652f;border-radius:999px;padding:2px 9px;font-size:11px}}
+.preview-score{{display:flex;align-items:baseline;gap:6px;margin:22px 0 4px;font-size:13px;color:var(--muted);flex-wrap:wrap}}
+.preview-score strong{{font-size:42px;line-height:1;color:#b42318;letter-spacing:-.04em}}
+.preview-score .amber{{color:#b45309;font-size:30px}}
+.preview-track{{height:9px;border-radius:5px;background:#f0f2ef;overflow:hidden;margin:12px 0 20px}}
+.preview-track span{{display:block;height:100%;width:76%;background:linear-gradient(90deg,#b42318,#d97706);border-radius:5px}}
+.preview-quote{{font-size:14px;background:var(--panel);border-left:3px solid #b42318;border-radius:0 9px 9px 0;padding:11px 13px;margin:0 0 10px;color:var(--ink)}}
+.preview-tags{{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}}
+.preview-tags span{{background:#fef2f2;color:#b42318;border-radius:999px;padding:3px 9px;font-size:11.5px}}
+.preview-tags span:last-child{{background:var(--brand-soft);color:var(--brand)}}
+.preview-link{{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:14px;font-size:13px;font-weight:700;color:var(--brand)}}
+.principle{{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(135deg,#eef7f1,#fff);border:1px solid #cfe3d7;border-radius:16px;padding:16px 20px;margin:10px 0 36px;color:var(--muted);font-size:14px}}
+.principle b{{color:var(--brand-deep);white-space:nowrap}}
+.section{{margin-top:42px}}
+.section-head{{margin-bottom:18px}}
+.section-head h2{{font-size:27px;margin:0 0 6px;letter-spacing:-.02em}}
+.section-sub{{color:var(--muted);font-size:14px;margin:0}}
+.grid{{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}}
+.card{{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;box-shadow:var(--shadow-sm)}}
+.card.featured{{background:linear-gradient(155deg,#116a56,#0a463a);color:#fff;border-color:transparent;box-shadow:0 18px 40px rgba(11,79,65,.22)}}
+.card h2{{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}}
+.badge{{display:inline-flex;align-self:flex-start;font-size:11.5px;color:var(--gold);border:1px solid #eadfca;background:var(--gold-soft);border-radius:999px;padding:3px 9px;margin-bottom:12px}}
+.card.featured .badge{{color:#f6dfb4;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22)}}
+.price{{font-size:34px;line-height:1.15;margin:0;color:var(--brand);letter-spacing:-.03em}}
+.price span{{font-size:12.5px;color:var(--muted);letter-spacing:0}}
+.card.featured .price{{color:#fff}} .card.featured .price span{{color:#c9ded5}}
+.quota{{margin:12px 0 10px;color:var(--brand);font-size:13px;line-height:1.6}}
+.card.featured .quota{{color:#d6e9df}}
+.desc{{color:var(--muted);font-size:13.5px;margin:0;flex:1}}
+.card.featured .desc{{color:#c9ded5}}
+.mini{{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:18px;background:linear-gradient(145deg,var(--brand),var(--brand-deep));color:#fff;text-decoration:none;padding:11px 16px;border-radius:11px;font-weight:700;font-size:14px;text-align:center;box-shadow:0 7px 18px rgba(15,107,87,.16)}}
+.mini:hover{{filter:brightness(1.06)}}
+.muted{{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}}
+.card.featured .mini{{background:#f6dfb4;color:#17211c;box-shadow:none}}
+.card.featured .mini.muted{{background:rgba(255,255,255,.10);color:#fff;border-color:rgba(255,255,255,.24)}}
+.report-cta{{display:flex;align-items:center;justify-content:space-between;gap:24px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px 26px;margin-top:40px;box-shadow:var(--shadow-sm)}}
+.report-cta h2{{font-size:20px;margin:0 0 4px}}
+.report-cta p{{color:var(--muted);font-size:13.5px;margin:0;max-width:640px}}
+.report-cta-actions{{display:flex;gap:9px;flex-wrap:wrap;flex:none}}
+.flow{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}}
+.flow-step{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 20px;box-shadow:var(--shadow-sm)}}
+.flow-step span{{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:.1em}}
+.flow-step h3{{font-size:17px;margin:8px 0 6px}} .flow-step p{{color:var(--muted);font-size:13.5px;margin:0}}
+.duo{{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px;margin-top:28px}}
+.steps{{padding:24px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-sm)}}
+.duo .steps{{margin-top:0}}
+.steps h2{{font-size:21px;margin:0 0 8px}}
+.steps .desc{{color:var(--muted);font-size:14px}}
+.qrs{{display:flex;gap:22px;flex-wrap:wrap;margin:16px 0}} .qr{{text-align:center}}
+.qr img{{width:176px;height:176px;object-fit:contain;background:#fff;padding:8px;border:1px solid var(--line);border-radius:14px}}
+.qr p{{margin:8px 0 0;color:var(--muted);font-size:13px}}
+.note{{color:#9a6700;background:#fffbeb;border:1px solid #f3e3b5;border-radius:10px;font-size:13px;padding:10px 12px;margin:14px 0 0}}
+.steps ol{{margin:10px 0 0 20px;color:var(--ink);font-size:14px}} .steps li{{margin:7px 0}}
+.steps .mini{{margin-top:14px}}
+.contact-wechat{{color:var(--ink);font-size:15px;margin:12px 0 0}}
+details{{margin-top:26px;padding:18px 22px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-sm)}}
+summary{{cursor:pointer;color:var(--brand);font-weight:700}}
+code{{background:var(--panel);padding:2px 6px;border-radius:5px;font-size:12.5px}}
+footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;line-height:1.8}}
+@media (max-width:980px){{
+ .hero{{grid-template-columns:1fr;gap:30px;padding:44px 0 28px}}
+ .preview-card{{max-width:520px;transform:none}}
+ .grid{{grid-template-columns:repeat(2,1fr)}}
+}}
+@media (max-width:640px){{
+ .wrap{{padding:0 14px 48px}}
+ h1{{font-size:31px}}
+ .sub{{font-size:15px}}
+ .hero{{padding:34px 0 22px}}
+ .hero-actions{{flex-direction:column}}
+ .hero-actions .mini{{width:100%}}
+ .preview-card{{padding:18px}}
+ .preview-score strong{{font-size:36px}}
+ .principle{{flex-direction:column;gap:4px;padding:14px 16px}}
+ .grid{{grid-template-columns:1fr}}
+ .section-head h2{{font-size:23px}}
+ .report-cta{{flex-direction:column;align-items:flex-start;padding:20px}}
+ .report-cta-actions{{width:100%;flex-direction:column}}
+ .report-cta-actions .mini{{width:100%}}
+ .flow{{grid-template-columns:1fr}}
+ .qrs{{gap:18px}}
+ .qr img{{width:160px;height:160px}}
+}}
+</style></head><body>
+{topbar("pricing", contact=bool(contact_html))}
+<div class="wrap">
+<section class="hero">
+ <div class="hero-copy">
+  <p class="eyebrow">直播合规体检 · 开播前 10 分钟</p>
+  <h1>开播前，<br><em>先给话术做个体检</em></h1>
+  <p class="sub">把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
+  <div class="hero-actions">
+   <a class="mini" href="/audit">免费体检一场</a>
+   <a class="mini muted" href="/audit?sample=1">先看示例报告</a>
+   {contact_btn}
+  </div>
+  <div class="trust"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span><span>可打印 / 可转发</span></div>
+ </div>
+ <div class="preview-card" aria-label="示例报告预览">
+  <div class="preview-head"><span class="preview-dot"></span><span>示例报告</span><span class="preview-label">预览</span></div>
+  <div class="preview-score"><strong>3</strong><span>处高危</span><i style="width:1px;height:18px;background:#e2e8e1;margin:0 3px"></i><strong class="amber">1</strong><span>处中风险</span></div>
+  <div class="preview-track"><span></span></div>
+  <p class="preview-quote">“全网最低价，最后一天”</p>
+  <div class="preview-tags"><span>绝对化用语</span><span>建议删除</span></div>
+  <a class="preview-link" href="/audit?sample=1">看完整示例报告 <span>→</span></a>
+ </div>
+</section>
+<div class="principle"><b>先看报告，觉得准再付费。</b><span>免费体检一场，不用留手机号；纯规则检测，不上传原文，不存稿。</span></div>
+<section class="section" id="plans">
+ <div class="section-head"><p class="eyebrow">价格</p><h2>先免费跑一场，觉得准再买</h2><p class="section-sub">单场 ¥99，多店铺 ¥699；不自动续费，付款后人工开通。</p></div>
+ <div class="grid">{''.join(cards)}</div>
+</section>
+<section class="section">
+ <div class="section-head"><p class="eyebrow">怎么用</p><h2>三步，从稿子到报告</h2></div>
+ <div class="flow">
+  <div class="flow-step"><span>01</span><h3>粘稿</h3><p>把最近一场口播稿整段粘进体检页，不用按句拆。</p></div>
+  <div class="flow-step"><span>02</span><h3>看报告</h3><p>哪句高危、依据是什么、怎么改，逐句写清楚；可打印、可转发。</p></div>
+  <div class="flow-step"><span>03</span><h3>决定要不要买</span><p>觉得准再付费；单场 ¥99，多店铺 ¥699，{contact_step}。</p></div>
+ </div>
+</section>
+<div class="report-cta">
+ <div><p class="eyebrow">只看报告</p><h2>不会用 API？只看报告也行</h2><p>把稿子粘进体检页，直接生成可打印、可转发的 HTML 报告；每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p></div>
+ <div class="report-cta-actions"><a class="mini" href="/audit">免费生成体检报告</a><a class="mini muted" href="/audit?sample=1">先看一份示例</a></div>
 </div>
-<div class="lead"><b>先看报告，觉得准再付费。</b> 免费体检一场，不用留手机号；纯规则检测，不上传原文，不存稿。</div>
-<div class="grid">{''.join(cards)}</div>{qr_block}
-<div class="steps">
- <h2>不会用 API？只看报告也行</h2>
- <p class="desc">把稿子粘进体检页，直接生成可打印、可转发的 HTML 报告；每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p>
- <a class="mini" href="/audit" rel="noopener">免费生成体检报告</a>
- <a class="mini muted" href="/audit?sample=1" rel="noopener">先看一份示例</a>
-</div>
+{duo_html}
 <details>
  <summary>给开发者：API / MCP 怎么接</summary>
  <p class="desc">API 基址：<code>{_public_base()}</code> · <code>POST /v1/compliance/check</code> · Bearer Key。MCP 端点：<code>/mcp</code>，6 个工具，可直接接 Claude / Cursor / 自建 Agent。</p>
- <p class="desc">免费试用：100 次 API 调用，人工发 Key；付费后按 Key 计次，额度不按月清零。</p>
+ <p class="desc">免费试用：100 次 API 调用，人工发 Key；付费后按 Key 计次，额度不按月清零。开发者通道：<a href="{_GITHUB}" rel="noopener">源码与文档</a> · <a href="/demo" rel="noopener">在线试测</a>。</p>
 </details>
-<div class="steps">
- <h2>怎么用</h2>
- <ol>
-  <li>先点“免费体检一场”，把最近一场口播稿粘进去。</li>
-  <li>看报告：哪句高危、依据是什么、怎么改；觉得准再付费。</li>
-  <li>单场 ¥99 / 多店铺 ¥699；付款备注“套餐名 + 邮箱”，{contact_step}。</li>
-  <li>需要 API 的，24 小时内人工发 Key；只看报告的，直接拿报告。</li>
- </ol>
- <p class="desc">开发者通道：<a href="{_GITHUB}" rel="noopener">源码与文档</a> · <a href="/demo" rel="noopener">在线试测</a></p>
-</div>
-{contact_html}
 <footer>结果只是风险提示，不构成法律意见；不承诺“包过审”。Key 是密钥，不要写进前端或提交到仓库。</footer>
 </div></body></html>"""
 
