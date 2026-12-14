@@ -299,7 +299,7 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
    <a class="mini muted" href="/audit?sample=1">先看示例报告</a>
    {contact_btn}
   </div>
-  <div class="trust"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span><span>可打印 / 可转发</span></div>
+  <div class="trust"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span><span>可存长图 / 可打印</span></div>
  </div>
  <div class="preview-card" aria-label="示例报告预览">
   <div class="preview-head"><span class="preview-dot"></span><span>示例报告</span><span class="preview-label">预览</span></div>
