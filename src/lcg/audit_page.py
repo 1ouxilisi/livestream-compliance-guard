@@ -70,6 +70,24 @@ ANNOTATE_JS = r"""<script>
     box.innerHTML='';
     var p=document.createElement('p');p.className='annot-empty';p.textContent=msg;box.appendChild(p);
   }
+  function quickRender(text){
+    var parts=[];
+    text.split(/\n+/).forEach(function(line){
+      var m=line.match(/[^。！？!?；;]+[。！？!?；;]?/g)||[];
+      m.forEach(function(x){x=x.trim();if(x)parts.push(x);});
+    });
+    box.innerHTML='';
+    parts.slice(0,200).forEach(function(s,i){
+      var sp=document.createElement('span');
+      sp.className='seg lvl-pending';
+      var n=document.createElement('span');n.className='sn';n.textContent=i+1;
+      sp.appendChild(n);sp.appendChild(document.createTextNode(s));
+      box.appendChild(sp);box.appendChild(document.createTextNode(' '));
+    });
+    if(!parts.length){renderEmpty('没识别到句子，换行或句号分隔会更准。');return;}
+    head.innerHTML='已识别 <span class="live-count">'+parts.length+'</span> 句';
+    setState('检查中…');
+  }
   function render(d){
     box.innerHTML='';
     var segs=d.segments||[];
@@ -107,8 +125,8 @@ ANNOTATE_JS = r"""<script>
       .catch(function(e){if(e.name!=='AbortError'){setState('预览失败，点“生成报告”照常可用');}});
   }
   function later(){clearTimeout(timer);timer=setTimeout(check,500);}
-  ta.addEventListener('input',later);
-  ta.addEventListener('paste',function(){setTimeout(check,60);});
+  ta.addEventListener('input',function(){quickRender(ta.value);later();});
+  ta.addEventListener('paste',function(){setTimeout(function(){quickRender(ta.value);check();},40);});
   var sel=document.getElementById('industrySel');
   if(sel)sel.addEventListener('change',function(){last='';later();});
   if(ta.value.trim()){later();}else{renderEmpty('把口播稿粘在这里，自动标出会被限流、下架的句子。');}
@@ -473,6 +491,7 @@ textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(15,
 #annot .lvl-medium{background:#ffedd5;box-shadow:inset 0 -2px 0 #ea580c}
 #annot .lvl-low{background:#fef9c3;box-shadow:inset 0 -2px 0 #ca8a04}
 #annot .lvl-clean{background:transparent}
+#annot .lvl-pending{background:#f1f5f3;color:#5b6b63;box-shadow:inset 0 -2px 0 #d7e2dc}
 .annot-empty{color:var(--muted);font-size:13px;margin:0}
 .live-count{color:var(--brand);font-weight:700}
 /* v0.16 改好的稿 */
