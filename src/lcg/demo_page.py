@@ -7,6 +7,7 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
+from .brand import BRAND
 from .theme import HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
 
 DEMO_TEMPLATE = r"""<!DOCTYPE html>
@@ -15,7 +16,7 @@ DEMO_TEMPLATE = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 __HEAD__
-<title>单句试测 — 直播合规体检（Content Moderation Guard）</title>
+<title>单句试测 — __BRAND__</title>
 <style>
 __THEME__
 .page{max-width:860px;margin:28px auto 60px;padding:38px 42px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
@@ -185,6 +186,6 @@ __BOTTOMNAV__
 </html>
 """
 
-DEMO_HTML = DEMO_TEMPLATE.replace("__THEME__", THEME_CSS).replace("__HEAD__", HEAD_EXTRA).replace(
+DEMO_HTML = DEMO_TEMPLATE.replace("__THEME__", THEME_CSS).replace("__HEAD__", HEAD_EXTRA).replace("__BRAND__", BRAND).replace(
     "__TOPBAR__", topbar("audit", contact=False)).replace(
     "__BOTTOMNAV__", bottom_nav("audit"))

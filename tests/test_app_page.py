@@ -62,3 +62,18 @@ def test_app_page_declares_pwa():
     assert 'apple-touch-icon' in html
     assert 'serviceWorker.register("/sw.js")' in html
     assert 'name="theme-color"' in html
+
+
+def test_brand_name_is_configurable(monkeypatch):
+    """品牌名走环境变量：改一个词就能整体换名，不用改页面。"""
+    import importlib
+
+    import lcg.brand as brand
+
+    monkeypatch.setenv("LCG_BRAND", "测试品牌")
+    reloaded = importlib.reload(brand)
+    try:
+        assert reloaded.BRAND == "测试品牌"
+    finally:
+        monkeypatch.delenv("LCG_BRAND")
+        importlib.reload(brand)

@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 import os
 
+from .brand import BRAND
 from .theme import HEAD_EXTRA, THEME_CSS, _icon, bottom_nav, topbar
 
 APP_CSS = """
@@ -91,7 +92,7 @@ def render_app_html() -> str:
         )
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
-<title>直播合规体检 — 开播前先过一遍</title>
+<title>{BRAND} — 直播话术体检</title>
 <style>{THEME_CSS}{APP_CSS}</style></head><body>
 {topbar("home", contact=contact_link)}
 <div class="app">

@@ -21,6 +21,7 @@ lcg.server_http —— 远程 MCP（Streamable HTTP）入口，含健康检查�
 """
 from __future__ import annotations
 
+import json
 import os
 import time
 import uuid
@@ -41,6 +42,7 @@ from starlette.staticfiles import StaticFiles
 from . import __version__, pipeline, request_ctx, rules_store
 from .app_page import render_app_html
 from .audit_page import SAMPLE_SCRIPT, build_audit_report, render_audit_form
+from .brand import BRAND
 from .demo_page import DEMO_HTML
 from .keys import (
     DEFAULT_KEYS_FILE,
@@ -466,9 +468,14 @@ async def favicon(request):
 
 
 async def manifest(request):
-    """PWA 清单：装到主屏后以独立窗口打开，图标与启动路径都指向 /app。"""
-    return FileResponse(_STATIC_DIR / "manifest.webmanifest",
-                        media_type="application/manifest+json")
+    """PWA 清单：装到主屏后以独立窗口打开，图标与启动路径都指向 /app。
+
+    名称跟随 ``LCG_BRAND``，改名不用改静态文件。
+    """
+    data = json.loads((_STATIC_DIR / "manifest.webmanifest").read_text("utf-8"))
+    data["name"] = f"{BRAND} · 直播话术体检"
+    data["short_name"] = BRAND
+    return JSONResponse(data, media_type="application/manifest+json")
 
 
 async def service_worker(request):

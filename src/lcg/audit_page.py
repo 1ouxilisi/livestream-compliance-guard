@@ -17,6 +17,7 @@ import re
 from typing import Any
 
 from . import aggregator, pipeline, rewrite_lib, rules_store
+from .brand import BRAND
 from .theme import CONTACT_ONCLICK, HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
@@ -331,7 +332,7 @@ def render_audit_form(error: str = "") -> str:
     contact_html = _contact_block()
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
-<title>整场话术体检 — 直播合规体检</title>
+<title>整场话术体检 — {BRAND}</title>
 <style>{CSS}</style></head><body>
 {topbar("audit", contact=bool(contact_html))}
 <div class="page">
@@ -407,7 +408,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <title>{_esc(title_text)}</title><style>{CSS}</style></head><body>
 {topbar("audit", contact=bool(contact))}
 <div class="page">
-<p class="eyebrow">合规体检报告</p>
+<p class="eyebrow">话术体检报告</p>
 <h1>{_esc(title_text)}</h1>
 <p class="meta">生成时间 {_esc(generated)} · 行业 {_esc(INDUSTRY_LABEL.get(industry, industry))} · 平台 {_esc(PLATFORM_CN.get(platform, platform))} · 规则版本 {_esc(rules_version)} · 共 {summary["segments"]} 句</p>
 {truncation_note}
@@ -429,7 +430,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <h2>问题类型</h2>{_category_bars(summary)}
 <h2>全部待整改</h2>{_review_table(rows)}
 {contact}
-<footer>本报告由直播合规体检 {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
+<footer>本报告由{_esc(BRAND)} {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
 </div>
 {bottom_nav("audit")}
 </body></html>'''

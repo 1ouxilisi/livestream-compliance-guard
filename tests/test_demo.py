@@ -46,7 +46,7 @@ async def test_demo_page_is_public_html():
             assert r.status_code == 200
             assert r.headers["content-type"].startswith("text/html")
             body = r.text
-            assert "Content Moderation Guard" in body
+            assert "单句试测" in body
             assert "demo/analyze" in body          # 前端确实指向该端点
             assert "rules-only" in body            # 不暗示已带语义层
     finally:

@@ -57,7 +57,7 @@ def test_qr_only_shows_scan_action_not_missing_link(monkeypatch):
 def test_page_is_chinese_merchant_first():
     html = render_pricing_html()
     assert 'lang="zh-CN"' in html
-    assert "直播合规体检" in html
+    assert "开播前" in html
     assert "先看报告，觉得准再付费" in html
     assert "免费体检一场" in html
     assert "先看示例报告" in html

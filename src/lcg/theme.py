@@ -6,6 +6,8 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
+from .brand import BRAND, MARK, TAGLINE
+
 HEAD_EXTRA = (
     '<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">'
     '<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">'
@@ -13,7 +15,7 @@ HEAD_EXTRA = (
     '<meta name="theme-color" content="#0f6b57">'
     '<meta name="apple-mobile-web-app-capable" content="yes">'
     '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
-    '<meta name="apple-mobile-web-app-title" content="合规体检">'
+    f'<meta name="apple-mobile-web-app-title" content="{BRAND}">'
     '<script>if("serviceWorker" in navigator){addEventListener("load",function(){'
     'navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script>'
 )
@@ -103,9 +105,9 @@ def topbar(active: str = "", contact: bool = False) -> str:
         nav.append(f'<a class="{cls}" href="{href}"{extra}>{label}</a>')
     return (
         '<header class="topbar"><div class="topbar-in">'
-        '<a class="brand" href="/app" aria-label="直播合规体检">'
-        '<span class="brand-mark">检</span>'
-        '<span class="brand-text"><b>直播合规体检</b><small>开播前，先过一遍</small></span>'
+        f'<a class="brand" href="/app" aria-label="{BRAND}">'
+        f'<span class="brand-mark">{MARK}</span>'
+        f'<span class="brand-text"><b>{BRAND}</b><small>{TAGLINE}</small></span>'
         '</a>'
         f'<nav class="nav">{"".join(nav)}</nav>'
         '</div></header>'

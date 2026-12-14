@@ -11,6 +11,7 @@ from __future__ import annotations
 import html
 import os
 
+from .brand import BRAND
 from .plans import PLANS
 from .theme import CONTACT_ONCLICK, HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
 
@@ -124,7 +125,7 @@ def render_pricing_html() -> str:
                   if contact_html else "点下方按钮提交订单信息")
     pay_contact_btn = (f'<a class="mini muted" href="#contact" onclick="{CONTACT_ONCLICK}">加微信发付款截图</a>'
                        if contact_html else "")
-    issue_url = _GITHUB + "/issues/new?template=api_key_request.md&title=直播合规体检订单"
+    issue_url = _GITHUB + f"/issues/new?template=api_key_request.md&title={BRAND}订单"
     cards = []
     for plan in PLANS.values():
         copy = _PLAN_COPY[plan.id]
@@ -179,7 +180,7 @@ def render_pricing_html() -> str:
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
-<title>直播合规体检 — 价格</title>
+<title>{BRAND} — 价格</title>
 <style>
 {THEME_CSS}
 .wrap{{max-width:1080px;margin:0 auto;padding:0 22px 70px}}
@@ -284,7 +285,7 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
 <div class="wrap">
 <section class="hero">
  <div class="hero-copy">
-  <p class="eyebrow">直播合规体检 · 开播前 10 分钟</p>
+  <p class="eyebrow">{BRAND} · 直播话术体检</p>
   <h1>开播前，<br><em>先给话术做个体检</em></h1>
   <p class="sub">把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
   <div class="hero-actions">
