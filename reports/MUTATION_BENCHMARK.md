@@ -1,6 +1,6 @@
 # MUTATION BENCHMARK · 直播电商合规守卫 MCP
 
-- 生成日期：2026-12-13
+- 生成日期：2026-12-14
 - 评测对象：`lcg` 规则引擎（`server.detect` / `lcg.engine.detect`）
 - 原始高危对抗用例：51 条（来自 `evals/cases/adversarial.jsonl`，`expect_risk=high`）
 - 变体总数：612 条（12 类变形 × 51 条）
