@@ -159,10 +159,10 @@ def render_pricing_html() -> str:
     if alipay or wechat:
         qr_block = f"""
 <div class="steps" id="pay">
- <h2>扫码加微信，转账开通</h2>
- <div class="qrs">{_qr("支付宝", alipay)}{_qr("微信扫码加我", wechat)}</div>
+ <h2>扫码付款，备注套餐</h2>
+ <div class="qrs">{_qr("支付宝", alipay)}{_qr("微信收款码", wechat)}</div>
  <ol>
-  <li>扫码加微信，按套餐转账：单场体检 <b>¥99</b>；多店铺包 <b>¥699</b>。</li>
+  <li>扫码付款：单场体检 <b>¥99</b>；多店铺包 <b>¥699</b> / 月。</li>
   <li>备注写清楚：<b>套餐名 + 你的微信号</b>，例如“单场体检 微信号abc”。</li>
   <li>{pay_action}；24 小时内出报告 / 开通，直接发你微信。</li>
  </ol>

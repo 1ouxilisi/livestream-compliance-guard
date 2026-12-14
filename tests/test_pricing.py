@@ -33,15 +33,15 @@ def test_cn_qr_codes_are_rendered(monkeypatch):
     monkeypatch.setenv("LCG_WECHAT_QR", "https://example.com/wechat.png")
     html = render_pricing_html()
     assert "支付宝" in html
-    assert "微信扫码加我" in html
+    assert "微信收款码" in html
     assert "https://example.com/alipay.png" in html
     assert "https://example.com/wechat.png" in html
-    assert "扫码加微信，转账开通" in html
+    assert "扫码付款，备注套餐" in html
 
 
 def test_cn_qr_codes_use_bundled_defaults():
     html = render_pricing_html()
-    assert "扫码加微信，转账开通" in html
+    assert "扫码付款，备注套餐" in html
     assert "/static/wechat_qr.png" in html
     assert "/static/contact_qr.png" in html
 
@@ -87,7 +87,7 @@ def test_contact_block_shows_wechat_and_qr(monkeypatch):
     # 点“加微信”只滚动，不把 #contact 写进地址栏
     assert 'onclick="event.preventDefault()' in html
     # 客服码与收款码是两个独立入口，不能互相替代
-    assert "扫码加微信，转账开通" in html
+    assert "扫码付款，备注套餐" in html
     assert "https://example.com/pay.png" in html
 
 
