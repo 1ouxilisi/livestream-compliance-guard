@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """lcg.pricing_page —— 公开定价页（单页；除收款二维码外零外链）。
 
-只做“展示套餐 + 收款说明”，不接自动扣费；付款后由人工签发 Key。
-支付链接与联系方式走环境变量，避免把个人账号写死进仓库。
+面向直播间商家：先卖“整场体检报告”，再卖 API Key。
+不接自动扣费；付款后由人工签发 Key。支付链接与联系方式走环境变量，
+避免把个人账号写死进仓库。
 """
 # ruff: noqa: E501
 from __future__ import annotations
@@ -13,7 +14,39 @@ import os
 from .plans import PLANS
 
 _GITHUB = "https://github.com/1ouxilisi/livestream-compliance-guard"
-_DEMO = "https://1ouxilisi.github.io/livestream-compliance-guard/"
+
+_PLAN_COPY = {
+    "free": {
+        "name": "免费体检",
+        "badge": "先看效果",
+        "price": "¥0",
+        "unit": "/ 首场",
+        "quota": "1 场体检 · 100 次 API 试用",
+        "desc": "把最近一场口播稿粘进来，先看报告准不准。不用留手机号，不用装软件。",
+        "action": "免费体检一场",
+        "href": "/audit",
+    },
+    "starter": {
+        "name": "单场体检",
+        "badge": "最常买",
+        "price": "¥99",
+        "unit": "/ 场",
+        "quota": "整场逐句体检 · 1 次复检 · 30 天 API Key（1,000 次）",
+        "desc": "适合一个直播间：开播前把稿子跑一遍，标出会被限流、下架的句子，并给出可直接改的说法。",
+        "action": "扫码付 ¥99",
+        "href": "#pay",
+    },
+    "pro": {
+        "name": "多店铺包",
+        "badge": "服务商 / 代运营",
+        "price": "¥699",
+        "unit": "/ 月",
+        "quota": "10,000 次 API 调用 · 批量跑稿",
+        "desc": "适合同时服务多个直播间、每天要跑大量口播稿的团队。",
+        "action": "扫码付 ¥699",
+        "href": "#pay",
+    },
+}
 
 
 def _public_base() -> str:
@@ -44,102 +77,130 @@ def _qr(label: str, url: str) -> str:
             f'<p>{html.escape(label)}</p></div>')
 
 
+def _action(plan, paypal: str, alipay: str, wechat: str, issue_url: str) -> str:
+    """按支付配置给出一个主按钮；没有支付配置时退回人工开通。"""
+    copy = _PLAN_COPY[plan.id]
+    if plan.price_cny <= 0:
+        return f'<a class="mini" href="{copy["href"]}" rel="noopener">{copy["action"]}</a>'
+    if paypal:
+        return (f'<a class="mini" href="{html.escape(_pay_url(paypal, plan), quote=True)}" '
+                f'rel="noopener">支付 ¥{plan.price_cny}</a>')
+    if alipay or wechat:
+        return f'<a class="mini" href="#pay">{copy["action"]}</a>'
+    return (f'<a class="mini muted" href="{issue_url}" rel="noopener">'
+            f'联系人工开通 ¥{plan.price_cny}</a>')
+
+
 def render_pricing_html() -> str:
     paypal = (os.environ.get("LCG_PAYPAL_LINK") or "").strip()
     alipay = (os.environ.get("LCG_ALIPAY_QR") or "").strip()
     wechat = (os.environ.get("LCG_WECHAT_QR") or "").strip()
-    issue_url = _GITHUB + "/issues/new?template=api_key_request.md&title=API%20key%20request"
+    issue_url = _GITHUB + "/issues/new?template=api_key_request.md&title=直播合规体检订单"
     cards = []
     for plan in PLANS.values():
-        price = "Free" if plan.price_cny == 0 else f"¥{plan.price_cny}"
-        if plan.price_cny == 0:
-            action = f'<a class="mini" href="{issue_url}" rel="noopener">Request free key</a>'
-        elif paypal:
-            action = (f'<a class="mini" href="{html.escape(_pay_url(paypal, plan), quote=True)}" '
-                      f'rel="noopener">Pay ¥{plan.price_cny}</a>')
-        elif alipay or wechat:
-            action = (f'<a class="mini" href="#pay">Pay ¥{plan.price_cny} · scan QR</a>')
-        else:
-            action = '<span class="mini muted">Payment link not configured</span>'
+        copy = _PLAN_COPY[plan.id]
         cards.append(f"""
         <article class="card">
-          <h2>{html.escape(plan.label)}</h2>
-          <p class="price">{price}<span>/ pack</span></p>
-          <p class="quota">{plan.quota_calls:,} calls</p>
-          <p class="desc">{html.escape(plan.description)}</p>
-          {action}
+          <div class="badge">{html.escape(copy["badge"])}</div>
+          <h2>{html.escape(copy["name"])} <span class="en">{html.escape(plan.label)}</span></h2>
+          <p class="price">{copy["price"]}<span>{copy["unit"]}</span></p>
+          <p class="quota">{html.escape(copy["quota"])}</p>
+          <p class="desc">{html.escape(copy["desc"])}</p>
+          {_action(plan, paypal, alipay, wechat, issue_url)}
         </article>""")
+    cards.append(f"""
+        <article class="card">
+          <div class="badge">机构 / 私有化</div>
+          <h2>团队方案 <span class="en">Team</span></h2>
+          <p class="price">询价<span>/ 项目</span></p>
+          <p class="quota">独立部署 · 定制规则 · SLA</p>
+          <p class="desc">适合机构、服务商、直播中控：专属规则包、批量报告、对接现有系统。</p>
+          <a class="mini" href="{issue_url}" rel="noopener">说说你的场景</a>
+        </article>""")
+
     if not paypal and not (alipay or wechat):
-        pay = '<p class="note">Payment link is not configured on this deployment. Open an issue to request a key.</p>'
+        pay_note = ('<p class="note">当前部署没有配置在线收款。可以点上方按钮留下联系方式，'
+                    '人工确认后再付款。</p>')
     else:
-        pay = ''
-    if paypal and (alipay or wechat):
-        payment_step = "点套餐按钮付款，或用下方二维码支付；金额与套餐价一致。"
-    elif paypal:
-        payment_step = "点套餐按钮，按显示金额付款（PayPal 也支持无账号的信用卡/借记卡）。"
-    elif alipay or wechat:
-        payment_step = "点套餐按钮，扫下方二维码，手动输入与套餐一致的金额。"
-    else:
-        payment_step = "开一个 issue 申请 Key。"
+        pay_note = ""
+
     qr_block = ""
     if alipay or wechat:
         qr_block = f"""
 <div class="steps" id="pay">
- <strong>扫码付款（人民币）</strong>
+ <h2>扫码付款</h2>
  <div class="qrs">{_qr("支付宝", alipay)}{_qr("微信支付", wechat)}</div>
- <p class="desc">扫码后手动输入金额：Starter ¥99 / Pro ¥699；备注写套餐名和邮箱，付款后开 issue 附截图。</p>
+ <ol>
+  <li>按套餐金额付款：单场体检 <b>¥99</b>；多店铺包 <b>¥699</b>。</li>
+  <li>备注写清楚：<b>套餐名 + 你的邮箱</b>，例如“单场体检 abc@qq.com”。</li>
+  <li>把付款截图发到微信（备注“体检”），或点下方按钮提交订单信息；24 小时内人工发 Key。</li>
+ </ol>
+ <a class="mini" href="{issue_url}" rel="noopener">提交付款截图和邮箱</a>
+ {pay_note}
 </div>"""
+    elif pay_note:
+        qr_block = f'<div class="steps" id="pay"><h2>怎么付款</h2>{pay_note}</div>'
+
     return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>接口定价 — 直播合规守卫</title>
+<title>直播合规体检 — 价格</title>
 <style>
- body{{margin:0;background:#0e1116;color:#e6edf3;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}}
- .wrap{{max-width:920px;margin:0 auto;padding:48px 24px}}
- h1{{font-size:30px;margin:0 0 8px}} .sub{{color:#9aa4b2;margin:0 0 32px}}
- .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}}
- .card{{background:#161b22;border:1px solid #262d38;border-radius:14px;padding:20px}}
- .card h2{{font-size:18px;margin:0 0 8px}} .price{{font-size:28px;margin:0;color:#7ee787}}
- .price span{{font-size:13px;color:#9aa4b2}} .quota{{margin:8px 0;color:#58a6ff}}
- .desc{{color:#9aa4b2;font-size:14px;margin:0}}
- .mini{{display:inline-block;margin-top:16px;background:#238636;color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600;font-size:14px}}
+ body{{margin:0;background:#0e1116;color:#e6edf3;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}}
+ .wrap{{max-width:960px;margin:0 auto;padding:44px 22px}}
+ h1{{font-size:32px;margin:0 0 10px;letter-spacing:.5px}}
+ .sub{{color:#9aa4b2;margin:0 0 28px;max-width:760px}}
+ .lead{{background:#161b22;border:1px solid #262d38;border-radius:14px;padding:18px 20px;margin:0 0 26px;color:#c9d1d9}}
+ .lead b{{color:#7ee787}}
+ .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}}
+ .card{{position:relative;background:#161b22;border:1px solid #262d38;border-radius:14px;padding:22px;display:flex;flex-direction:column}}
+ .card h2{{font-size:19px;margin:0 0 8px}} .en{{font-size:12px;color:#6e7681;font-weight:400}}
+ .badge{{font-size:12px;color:#7ee787;margin-bottom:10px}}
+ .price{{font-size:30px;margin:0;color:#7ee787}} .price span{{font-size:13px;color:#9aa4b2}}
+ .quota{{margin:10px 0 8px;color:#58a6ff;font-size:14px}}
+ .desc{{color:#9aa4b2;font-size:14px;margin:0 0 4px;flex:1}}
+ .mini{{display:inline-block;margin-top:16px;background:#238636;color:#fff;text-decoration:none;padding:9px 15px;border-radius:8px;font-weight:600;font-size:14px;text-align:center}}
  .muted{{background:#21262d;color:#9aa4b2}}
- .steps{{margin-top:32px;padding:20px;background:#161b22;border:1px solid #262d38;border-radius:14px}}
- .qrs{{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}} .qr{{text-align:center}}
+ .steps{{margin-top:26px;padding:22px;background:#161b22;border:1px solid #262d38;border-radius:14px}}
+ .steps h2{{font-size:20px;margin:0 0 8px}}
+ .qrs{{display:flex;gap:24px;flex-wrap:wrap;margin:14px 0}} .qr{{text-align:center}}
  .qr img{{width:180px;height:180px;object-fit:contain;background:#fff;padding:8px;border-radius:12px}}
  .qr p{{margin:8px 0 0;color:#9aa4b2;font-size:14px}}
- .steps ol{{margin:8px 0 0 20px}} .note{{color:#d29922}}
- footer{{margin-top:32px;color:#6e7681;font-size:13px}}
+ .note{{color:#d29922;font-size:14px;margin:12px 0 0}}
+ .steps ol{{margin:10px 0 0 20px;color:#c9d1d9}} .steps li{{margin:6px 0}}
+ details{{margin-top:26px;padding:18px 22px;background:#161b22;border:1px solid #262d38;border-radius:14px}}
+ summary{{cursor:pointer;color:#58a6ff;font-weight:600}}
+ code{{background:#21262d;padding:2px 6px;border-radius:5px;font-size:13px}}
+ footer{{margin-top:30px;color:#6e7681;font-size:13px}}
  a{{color:#58a6ff}}
 </style></head><body><div class="wrap">
-<h1>接口定价</h1>
-<p class="sub">直播话术 / 商品标题 / 客服回复的确定性合规检测。纯规则，无需 LLM Key，单次 P95 约 10ms。</p>
-<div class="grid">{''.join(cards)}
-        <article class="card">
-          <h2>Team / 私有化</h2>
-          <p class="price">询价<span>/ 项目</span></p>
-          <p class="quota">独立部署 · 定制规则 · SLA</p>
-          <p class="desc">适合机构、服务商、直播中控：专属规则包、批量报告、对接现有系统。</p>
-          <a class="mini" href="{issue_url}" rel="noopener">Discuss scope</a>
-        </article></div>{qr_block}
+<h1>直播合规体检</h1>
+<p class="sub">开播前 10 分钟，把整场口播稿粘进来，标出会被平台限流、下架的句子，并给出能直接改的说法。</p>
+<div class="lead"><b>先看报告，再买 Key。</b> 免费体检一场，不用留手机号；觉得准，再按场付费。纯规则检测，不上传原文，不用 LLM Key，单次 P95 约 10ms。</div>
+<div class="grid">{''.join(cards)}</div>{qr_block}
 <div class="steps">
- <strong>先免费体检一场</strong>
- <p class="desc">不买调用次数也能用：粘贴整场话术，生成可打印/转发的 HTML 体检报告。</p>
+ <h2>不会用 API？只看报告也行</h2>
+ <p class="desc">把稿子粘进体检页，直接生成可打印、可转发的 HTML 报告；每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p>
  <a class="mini" href="/audit" rel="noopener">免费生成体检报告</a>
- <a class="mini muted" href="/audit?sample=1" rel="noopener">看示例报告</a>
+ <a class="mini muted" href="/audit?sample=1" rel="noopener">先看一份示例</a>
 </div>
+<details>
+ <summary>给开发者：API / MCP 怎么接</summary>
+ <p class="desc">API 基址：<code>{_public_base()}</code> · <code>POST /v1/compliance/check</code> · Bearer Key。MCP 端点：<code>/mcp</code>，6 个工具，可直接接 Claude / Cursor / 自建 Agent。</p>
+ <p class="desc">免费试用：100 次 API 调用，人工发 Key；付费后按 Key 计次，额度不按月清零。</p>
+</details>
 <div class="steps">
- <strong>API 基址</strong>
- <p class="desc"><code>{_public_base()}</code> · <code>POST /v1/compliance/check</code> · Bearer Key</p>
- <strong>怎么拿到 Key</strong>
+ <h2>怎么拿到 Key</h2>
  <ol>
-  <li>{payment_step}</li>
-  <li>付款后开 <a href="{issue_url}">GitHub issue</a>，标题写 “API key request”，附交易号/截图和套餐名。</li>
-  <li>24 小时内人工发 Key；按 Key 计次，额度不按月清零。</li>
+  <li>选套餐：单场体检 ¥99，多店铺包 ¥699；先免费体检的先跑报告。</li>
+  <li>按套餐金额付款，备注“套餐名 + 邮箱”；把截图发到微信，或提交订单信息。</li>
+  <li>24 小时内人工发 Key；不会接 API 的，直接把报告发给你要用的直播间。</li>
  </ol>
- {pay}
+ <p class="desc">开发者通道：<a href="{_GITHUB}" rel="noopener">源码与文档</a> · <a href="/demo" rel="noopener">在线试测</a></p>
 </div>
-<p class="steps">免费额度：开 issue 说明用途，人工发 100 次试用 Key（一次性）。<br>
-Docs and source: <a href="{_GITHUB}">{_GITHUB}</a> · <a href="{_DEMO}">live demo</a></p>
 <footer>结果只是风险提示，不构成法律意见；不承诺“包过审”。Key 是密钥，不要写进前端或提交到仓库。</footer>
 </div></body></html>"""
+
+
+if __name__ == "__main__":
+    print(render_pricing_html())
