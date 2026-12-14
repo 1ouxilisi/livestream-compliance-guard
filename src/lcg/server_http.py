@@ -24,11 +24,19 @@ from __future__ import annotations
 import os
 import time
 import uuid
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
-from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
+from starlette.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+)
 from starlette.routing import Route
+from starlette.staticfiles import StaticFiles
 
 from . import __version__, pipeline, request_ctx, rules_store
 from .app_page import render_app_html
@@ -54,7 +62,9 @@ _AUDIT_PATH = "/audit"
 _PUBLIC_PATHS = {
     "/", "/app", "/healthz", "/pricing", _AUDIT_PATH, _DEMO_PATH,
     _DEMO_API_PATH, _DEMO_API_PATH + "/",
+    "/favicon.ico", "/robots.txt",
 }
+_STATIC_DIR = Path(__file__).parent / "static"
 
 _DEMO_MAX_CHARS = 2000
 _DEMO_RATE_LIMIT = 20
@@ -247,7 +257,9 @@ class BearerAuthASGI:
             pass
 
     async def __call__(self, scope, receive, send) -> None:
-        if scope["type"] != "http" or not self.tokens or scope.get("path") in _PUBLIC_PATHS:
+        path = scope.get("path") or ""
+        if (scope["type"] != "http" or not self.tokens
+                or path in _PUBLIC_PATHS or path.startswith("/static/")):
             return await self.app(scope, receive, send)
         headers = {k.decode("latin1").lower(): v.decode("latin1")
                    for k, v in scope.get("headers", [])}
@@ -447,6 +459,15 @@ async def compliance_check(request) -> JSONResponse:
     return JSONResponse({**envelope, "count": len(results), "results": results})
 
 
+async def favicon(request):
+    """浏览器默认请求的站点图标，走内置静态资源，避免被鉴权层拦成 401。"""
+    return FileResponse(_STATIC_DIR / "favicon.svg", media_type="image/svg+xml")
+
+
+async def robots(request):
+    return PlainTextResponse("User-agent: *\nAllow: /\n")
+
+
 def build_app(token: "str | list[str] | None" = None,
               key_tenants: "str | dict[str, str] | None" = None,
               meter: "UsageMeter | None" = None,
@@ -476,6 +497,8 @@ def build_app(token: "str | list[str] | None" = None,
     app.router.routes.insert(0, Route("/pricing", pricing_page, methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_PATH, demo_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))
+    app.router.routes.insert(0, Route("/favicon.ico", favicon, methods=["GET"]))
+    app.router.routes.insert(0, Route("/robots.txt", robots, methods=["GET"]))
     key_records = merge_records(
         load_records(os.environ.get("LCG_KEYS_FILE", DEFAULT_KEYS_FILE)),
         records_from_env(),
@@ -495,6 +518,8 @@ def build_app(token: "str | list[str] | None" = None,
                         else _parse_key_roles(key_roles))
         app.add_middleware(BearerAuthASGI, tokens=tokens, meter=store_meter,
                            key_tenants=mapping, key_roles=role_mapping)
+    if _STATIC_DIR.is_dir():
+        app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
     return app
 
 

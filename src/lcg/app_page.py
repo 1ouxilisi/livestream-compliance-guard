@@ -10,7 +10,7 @@ from __future__ import annotations
 import html
 import os
 
-from .theme import THEME_CSS, _icon, bottom_nav, topbar
+from .theme import HEAD_EXTRA, THEME_CSS, _icon, bottom_nav, topbar
 
 APP_CSS = """
 .app{max-width:820px;margin:0 auto;padding:18px 20px 8px}
@@ -78,7 +78,7 @@ APP_CSS = """
 
 
 def render_app_html() -> str:
-    qr = (os.environ.get("LCG_CONTACT_QR") or "").strip()
+    qr = (os.environ.get("LCG_CONTACT_QR") or "/static/contact_qr.png").strip()
     contact_link = bool(qr)
     contact_block = ""
     if qr:
@@ -90,7 +90,7 @@ def render_app_html() -> str:
             '</div>'
         )
     return f'''<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
 <title>直播合规体检 — 开播前先过一遍</title>
 <style>{THEME_CSS}{APP_CSS}</style></head><body>
 {topbar("home", contact=contact_link)}

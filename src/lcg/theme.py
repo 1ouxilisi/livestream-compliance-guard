@@ -6,6 +6,9 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
+HEAD_EXTRA = ('<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">'
+              '<meta name="theme-color" content="#0f6b57">')
+
 THEME_CSS = """
 :root{
  --ink:#16211c;--muted:#66736b;--line:#e2e8e1;--panel:#f7f9f7;

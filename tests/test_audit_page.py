@@ -65,17 +65,19 @@ def test_empty_text_raises():
         build_audit_report("   ")
 
 
-def test_report_has_mobile_layout_and_no_api_button_by_default():
+def test_report_has_mobile_layout_and_bundled_contact_by_default():
     html = build_audit_report("全网最低价，最后一天", industry="general", platform="douyin")
     assert "@media (max-width:640px)" in html
     assert "overflow-x:auto" in html
     assert "看 API 定价" not in html
-    assert "加微信，帮我跑下一场" not in html
+    # 内置客服二维码后，报告默认就带“加微信”入口
+    assert "加微信，帮我跑下一场" in html
+    assert "/static/contact_qr.png" in html
 
 
-def test_report_contact_block_only_when_configured(monkeypatch):
+def test_report_contact_block_uses_bundled_qr(monkeypatch):
     script = "全网最低价，最后一天"
-    assert "加微信，帮我跑下一场" not in build_audit_report(script)
+    assert 'id="contact"' in build_audit_report(script)
 
     monkeypatch.setenv("LCG_CONTACT_WECHAT", "lcg_shangjia")
     monkeypatch.setenv("LCG_CONTACT_QR", "https://example.com/contact.png")

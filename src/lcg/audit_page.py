@@ -17,7 +17,7 @@ import re
 from typing import Any
 
 from . import aggregator, pipeline, rewrite_lib, rules_store
-from .theme import CONTACT_ONCLICK, THEME_CSS, bottom_nav, topbar
+from .theme import CONTACT_ONCLICK, HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
 LEVEL_COLOR = {"high": "#b91c1c", "medium": "#c2410c", "low": "#a16207", "clean": "#15803d"}
@@ -124,7 +124,7 @@ def _say_block(options: list[dict[str, str]]) -> str:
 def _contact_block() -> str:
     """客服入口：只有配置了微信号/二维码才出现，避免线上出现空按钮。"""
     wechat = (os.environ.get("LCG_CONTACT_WECHAT") or "").strip()
-    qr = (os.environ.get("LCG_CONTACT_QR") or "").strip()
+    qr = (os.environ.get("LCG_CONTACT_QR") or "/static/contact_qr.png").strip()
     if not wechat and not qr:
         return ""
     qr_html = ""
@@ -321,7 +321,7 @@ def render_audit_form(error: str = "") -> str:
     error_block = f'<p class="error">{_esc(error)}</p>' if error else ""
     contact_html = _contact_block()
     return f'''<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
 <title>整场话术体检 — 直播合规体检</title>
 <style>{CSS}</style></head><body>
 {topbar("audit", contact=bool(contact_html))}
@@ -394,7 +394,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     contact_btn = (f'<a class="btn" href="#contact" onclick="{CONTACT_ONCLICK}">加微信，帮我跑下一场</a>'
                    if contact else "")
     return f'''<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
 <title>{_esc(title_text)}</title><style>{CSS}</style></head><body>
 {topbar("audit", contact=bool(contact))}
 <div class="page">

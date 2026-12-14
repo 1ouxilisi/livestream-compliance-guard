@@ -210,3 +210,19 @@ async def test_demo_stays_public_when_token_configured():
                                       json={})).status_code == 401
     finally:
         await _stop(server, task)
+
+
+def test_industry_order_puts_jadeite_second():
+    """翡翠是主场景，行业下拉里应紧跟通用，不能排在最后。"""
+    from lcg.demo_page import DEMO_HTML
+
+    assert DEMO_HTML.index('value="jadeite"') < DEMO_HTML.index('value="food"')
+
+
+def test_demo_uses_local_qr_defaults(monkeypatch):
+    """未配置环境变量时，二维码回落到内置静态资源，而不是空或外链。"""
+    monkeypatch.delenv("LCG_CONTACT_QR", raising=False)
+    from lcg.audit_page import render_audit_form
+    from lcg.demo_page import DEMO_HTML  # noqa: F401  仅确认模块可导入
+
+    assert "/static/contact_qr.png" in render_audit_form()

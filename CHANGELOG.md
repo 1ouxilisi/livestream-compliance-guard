@@ -4,6 +4,15 @@
 
 规则库内容版本见 `rules/rules.v1.json` 的 `meta.version`（核心包当前 **v1.12**），与软件包版本相互独立；行业插件包在 `rules/plugins/*.json` 各自维护版本。
 
+## [0.12.1] - 2026-12-14
+
+### 修复
+- **收款码外链失效导致付款图裂**：`/pricing` 上"微信支付"二维码指向的 CDN 链接已 404（图片 0×0），商家扫码付款会失败。改为把客服码与收款码**内置进服务**（`src/lcg/static/*.png`，760×760 / 615×615），默认走 `/static/wechat_qr.png`、`/static/contact_qr.png`，不再依赖会过期的图床；环境变量仍可覆盖。
+- **每页控制台一条 401**：浏览器自动请求的 `/favicon.ico` 被 Bearer 中间件拦成 401，`/robots.txt`、未知静态路径同样返回 401 JSON。现在 `/favicon.ico`、`/robots.txt`、`/static/*` 走公开路由，图标为内置 SVG；`/rules`、`/v1/compliance/check`、`/mcp` 仍需 Bearer。
+
+### 改进
+- **两个入口的行业排序统一**：`/demo` 原先把「翡翠 / 珠宝」排在最后，与 `/audit` 不一致；现在都紧跟「通用」排第二。
+
 ## [Unreleased]
 
 ### 修复

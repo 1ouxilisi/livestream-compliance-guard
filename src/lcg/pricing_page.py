@@ -12,7 +12,7 @@ import html
 import os
 
 from .plans import PLANS
-from .theme import CONTACT_ONCLICK, THEME_CSS, bottom_nav, topbar
+from .theme import CONTACT_ONCLICK, HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
 
 _GITHUB = "https://github.com/1ouxilisi/livestream-compliance-guard"
 
@@ -113,9 +113,9 @@ def _action(plan, paypal: str, alipay: str, wechat: str, issue_url: str) -> str:
 def render_pricing_html() -> str:
     paypal = (os.environ.get("LCG_PAYPAL_LINK") or "").strip()
     alipay = (os.environ.get("LCG_ALIPAY_QR") or "").strip()
-    wechat = (os.environ.get("LCG_WECHAT_QR") or "").strip()
+    wechat = (os.environ.get("LCG_WECHAT_QR") or "/static/wechat_qr.png").strip()
     contact_wechat = (os.environ.get("LCG_CONTACT_WECHAT") or "").strip()
-    contact_qr = (os.environ.get("LCG_CONTACT_QR") or "").strip()
+    contact_qr = (os.environ.get("LCG_CONTACT_QR") or "/static/contact_qr.png").strip()
     contact_html = _contact_block(contact_wechat, contact_qr)
     contact_btn = (f'<a class="mini muted" href="#contact" onclick="{CONTACT_ONCLICK}">加微信咨询</a>'
                    if contact_html else "")
@@ -178,7 +178,7 @@ def render_pricing_html() -> str:
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
 <title>直播合规体检 — 价格</title>
 <style>
 {THEME_CSS}

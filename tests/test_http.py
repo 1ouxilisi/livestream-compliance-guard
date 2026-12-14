@@ -308,3 +308,26 @@ async def test_http_audit_records_key_id(monkeypatch, tmp_path):
         assert events[0]["key_id"] == "kc"
     finally:
         await _stop(server, task)
+
+
+@pytest.mark.asyncio
+async def test_public_assets_and_favicon_are_not_blocked():
+    """站点图标、robots 与内置二维码必须免鉴权可用；/rules 仍需 Bearer。"""
+    import httpx
+
+    server, task, port = await _serve("t0ken")
+    try:
+        async with httpx.AsyncClient() as client:
+            for path, ctype, min_size in [
+                ("/favicon.ico", "image/svg+xml", 100),
+                ("/robots.txt", "text/plain", 10),
+                ("/static/contact_qr.png", "image/png", 1000),
+                ("/static/wechat_qr.png", "image/png", 1000),
+            ]:
+                r = await client.get(f"http://127.0.0.1:{port}{path}")
+                assert r.status_code == 200, path
+                assert ctype in r.headers["content-type"], path
+                assert len(r.content) > min_size, path
+            assert (await client.get(f"http://127.0.0.1:{port}/rules")).status_code == 401
+    finally:
+        await _stop(server, task)

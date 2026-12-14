@@ -21,10 +21,11 @@ def test_paypal_link_is_injected_with_amount(monkeypatch):
     assert "支付 ¥699" in html
 
 
-def test_missing_link_shows_setup_note():
+def test_missing_link_falls_back_to_bundled_qr():
     html = render_pricing_html()
-    assert "当前部署没有配置在线收款" in html
-    assert "联系人工开通 ¥99" in html
+    assert "当前部署没有配置在线收款" not in html
+    assert "/static/wechat_qr.png" in html
+    assert "扫码付 ¥99" in html
 
 
 def test_cn_qr_codes_are_rendered(monkeypatch):
@@ -38,9 +39,11 @@ def test_cn_qr_codes_are_rendered(monkeypatch):
     assert "扫码付款" in html
 
 
-def test_cn_qr_codes_are_optional():
+def test_cn_qr_codes_use_bundled_defaults():
     html = render_pricing_html()
-    assert "扫码付款" not in html
+    assert "扫码付款" in html
+    assert "/static/wechat_qr.png" in html
+    assert "/static/contact_qr.png" in html
 
 
 def test_qr_only_shows_scan_action_not_missing_link(monkeypatch):
@@ -62,11 +65,12 @@ def test_page_is_chinese_merchant_first():
     assert "https://1ouxilisi.github.io" not in html
 
 
-def test_contact_block_is_optional():
+def test_contact_block_is_always_available():
     html = render_pricing_html()
-    assert 'id="contact"' not in html
-    assert "加微信咨询" not in html
-    assert "加微信发付款截图" not in html
+    assert 'id="contact"' in html
+    assert "/static/contact_qr.png" in html
+    # 没填微信号文字时，只显示二维码，不留空标签
+    assert "微信：" not in html
 
 
 def test_contact_block_shows_wechat_and_qr(monkeypatch):
