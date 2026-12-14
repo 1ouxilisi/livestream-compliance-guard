@@ -2,7 +2,7 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与[语义化版本](https://semver.org/lang/zh-CN/)。
 
-规则库内容版本见 `rules/rules.v1.json` 的 `meta.version`（核心包当前 **v1.12**），与软件包版本相互独立；行业插件包在 `rules/plugins/*.json` 各自维护版本。
+规则库内容版本见 `rules/rules.v1.json` 的 `meta.version`（核心包当前 **v1.13**），与软件包版本相互独立；行业插件包在 `rules/plugins/*.json` 各自维护版本。
 
 ## [0.15.1] - 2026-12-14
 

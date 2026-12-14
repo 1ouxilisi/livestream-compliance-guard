@@ -45,14 +45,17 @@ _BUCKET_OF = {
 }
 
 # 桶的优先级：越靠前越先给（结构性问题优先于措辞问题）
+# 品级断言（帝王绿/无棉无裂）必须先于升值承诺：这类句子商家最需要改的是
+# "把品级说死"，只改"不承诺升值"等于答非所问。
 _BUCKET_ORDER = [
-    "offsite", "engagement", "appreciation", "absolute", "scarcity",
-    "comparison", "guarantee", "superstition", "terminology",
+    "offsite", "engagement", "absolute", "appreciation", "scarcity",
+    "deadline", "comparison", "guarantee", "superstition", "terminology",
 ]
 
 _BUCKET_LABEL = {
     "absolute": "绝对化 / 品级噱头",
     "scarcity": "稀缺紧迫",
+    "deadline": "价格时限",
     "appreciation": "升值承诺",
     "offsite": "站外导流",
     "engagement": "诱导互动",
@@ -79,6 +82,12 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
          "note": "把紧迫感换成真实到货情况", "need": []},
         {"text": "这批数量不多，我不催，合适的再拍；48 小时内发货。",
          "note": "不喊最后几单，只说到货和发货时效", "need": []},
+    ],
+    "deadline": [
+        {"text": "价格按链接里当时显示的走，我不设限时倒计时；你什么时候拍，都按当时标价。",
+         "note": "不设虚假倒计时，价格以链接实时标价为准", "need": []},
+        {"text": "这件的价就按链接标价，今天明天都一样；真要调价，我会提前在链接里说明。",
+         "note": "不制造明天涨价的紧迫感，调价提前说明", "need": []},
     ],
     "appreciation": [
         {"text": "我不承诺它会涨，只能说这件的种水和工对得起这个价，自己喜欢最重要。",
@@ -113,6 +122,8 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
          "note": "不设划线价，避免价格欺诈", "need": ["price"]},
         {"text": "价格我按这件的实际成色报，证书和实拍都在链接里，你自己判断值不值。",
          "note": "没有具体报价时，回到成色与举证", "need": []},
+        {"text": "我不跟同行比价，只说这件的实际成色和证书；你觉得值再拍，收到不满意可以退。",
+         "note": "不贬低同行，也不做无法举证的低价对比", "need": []},
     ],
     "guarantee": [
         {"text": "支持复检：收到后你自己去检，检出不是天然翡翠，我全额退，运费我出。",
@@ -145,6 +156,8 @@ def extract_price(text: str) -> str:
 
 def _hit_bucket(category: str, match: str) -> str:
     """同一个类别里混着不同结构问题，按命中词再分一次。"""
+    if re.search(r"仅限今天|明天涨价|明天就涨价|明天恢复原价|马上恢复原价", match or ""):
+        return "deadline"
     if category == "虚假/误导宣传" and re.search(r"赚|涨|赔|收益|回本", match or ""):
         return "appreciation"
     if category == "翡翠-升值/捡漏诱导" and re.search(

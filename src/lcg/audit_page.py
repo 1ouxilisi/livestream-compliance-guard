@@ -365,7 +365,7 @@ SHARE_JS = r"""<script>
     ctx.fillStyle=BRAND;ctx.font=f(19,600);ctx.fillText('扫码加微信，帮你跑下一场',PAD,y+70);
     ctx.fillStyle=MUTED;ctx.font=f(17,400);
     ctx.fillText('规则命中为风险提示，不构成法律意见，也不承诺“包过审”。',PAD,H-PAD-44);
-    ctx.fillText('谐音、暗示、语境类风险需人工复核；原文不落库、不上传第三方。',PAD,H-PAD-20);
+    ctx.fillText('谐音、暗示、语境类风险需人工复核；报告不传第三方 AI，原文不落库。',PAD,H-PAD-20);
     var qr=new Image();
     qr.onload=function(){
       var qs=150,qx=W-PAD-qs;
@@ -883,7 +883,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     rows = _result_rows(segments, industry, platform)
     summary = aggregator.summarize(rows)
     meta = rules_store.meta()
-    rules_version = str(meta.get("version") or "v1.12")
+    rules_version = str(meta.get("version") or "v1.13")
     overall = str(summary.get("overall_risk") or "clean")
     title_text = (title or _default_title(industry, platform)).strip()[:60]
     conclusion = {

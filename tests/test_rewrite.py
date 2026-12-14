@@ -22,7 +22,7 @@ PLANTED = [
 
 REQUIRED_BUCKETS = [
     "absolute", "scarcity", "appreciation", "offsite",
-    "engagement", "superstition", "comparison", "guarantee",
+    "engagement", "superstition", "comparison", "guarantee", "deadline",
 ]
 
 
@@ -125,3 +125,23 @@ def test_absolute_claim_prioritised_over_scarcity():
     assert opts, "应给出可照念的改写"
     assert opts[0]["bucket"] == "绝对化 / 品级噱头"
     assert "最低" not in opts[0]["text"]
+
+
+def test_quality_claim_prioritised_over_appreciation():
+    """v1.13：帝王绿/无棉无裂 与 买到就是赚到 同现时，先改品级断言。"""
+    res = engine.suggest_rewrite("帝王绿，无棉无裂，收藏级，买到就是赚到", "jadeite", "douyin")
+    opts = res["options"]
+    assert opts, "应给出可照念的改写"
+    assert opts[0]["bucket"] == "绝对化 / 品级噱头"
+    assert "种水" in opts[0]["text"] or "品级" in opts[0]["text"]
+    assert "不承诺它会涨" not in opts[0]["text"]
+
+
+def test_price_deadline_gets_deadline_rewrites():
+    """v1.13：仅限今天/明天涨价 不能拿“不跟同行比价”来搪塞。"""
+    sentence = "这个价格仅限今天，明天就涨价"
+    detected = engine.detect(sentence, "jadeite", "douyin")
+    opts = rewrite_lib.rewrite_options(sentence, detected["hits"])
+    assert len(opts) == 2, opts
+    assert all(o["bucket"] == "价格时限" for o in opts), opts
+    assert not any("同行" in o["text"] for o in opts), opts

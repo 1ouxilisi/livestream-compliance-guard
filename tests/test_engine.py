@@ -94,6 +94,26 @@ def test_v112_live_script_probe_gaps():
         assert engine.detect(text, "jadeite", "douyin")["risk_level"] == "clean", text
 
 
+def test_v113_simulated_script_gaps():
+    """v1.13：模拟 16 句口播暴露的三类漏检。"""
+    cases = [
+        ("拍下后联系客服改价，别在平台付款", "站外导流/违规交易"),
+        ("比同行便宜一半，别人家都是坑你的", "价格表述（需举证）"),
+        ("这个价格仅限今天，明天就涨价", "价格表述（需举证）"),
+    ]
+    for text, category in cases:
+        r = engine.detect(text, "jadeite", "douyin")
+        assert any(h["category"] == category for h in r["hits"]), (text, r["hits"])
+
+    # 正常的站内改价/发货描述不能被带偏
+    for text in (
+        "拍下后客服会按活动价改价，还是在平台里付款",
+        "明天下午三点开播，价格以链接为准",
+        "这批货比上次少，卖完要等下批",
+    ):
+        assert engine.detect(text, "jadeite", "douyin")["risk_level"] != "high", text
+
+
 # ---------- shim 同一性（向后兼容）----------
 def test_shim_reexports_same_engine():
     assert server.detect is engine.detect
@@ -243,8 +263,8 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # v1.11：补“涨X倍/涨X%”“老铁扣1”两类通用口语变体；18 规则 / 73 替换
-    assert m["version"] == "v1.12"
+    # v1.13：模拟测试补三类漏检；18 规则 / 73 替换
+    assert m["version"] == "v1.13"
     assert m["core_rule_count"] == 18
     assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件
