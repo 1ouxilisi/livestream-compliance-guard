@@ -62,6 +62,30 @@ def _dedupe_hits(hits: List[Hit]) -> List[Hit]:
     return kept
 
 
+# 纯种水/颜色术语：本身是行业描述，不应单独判中风险；只有叠加“收藏级/极品/
+# 天花板”等夸张词时才升中风险。名单按归一化后的紧凑文本比较，兼容插空格变体。
+_GRADE_TERMS_LOW = {
+    "玻璃种", "高冰", "正冰", "糯冰", "白底青", "高种高水", "高种水",
+    "种老", "起光", "起杠", "起荧", "冰感", "胶感", "冰果绿", "满果绿",
+    "蜡杨绿", "庭阳绿", "正阳绿", "落冰",
+}
+_GRADE_TIP = "种水/颜色术语建议附证书、自然光实拍，并注明“以实物为准”；不单独作为违规判定。"
+
+
+def _downgrade_grade_terms(hits: List[Hit]) -> List[Hit]:
+    """把“糯冰/玻璃种”等纯种水词从夸饰品相中降为提示，避免把正常描述判成中风险。"""
+    for h in hits:
+        if h.category != "翡翠-夸饰品相":
+            continue
+        compact, _ = normalize_compact(h.match)
+        if compact in _GRADE_TERMS_LOW:
+            h.category = "翡翠-种水描述"
+            h.severity = "low"
+            h.law = "消费者知情权（提示）"
+            h.suggestion = _GRADE_TIP
+    return hits
+
+
 def detect(text: str, industry: str = "general", platform: str = "douyin") -> Dict[str, Any]:
     """对单段文本做规则检测，返回结构化结果。"""
     validate_context(industry, platform)
@@ -148,6 +172,7 @@ def detect(text: str, industry: str = "general", platform: str = "douyin") -> Di
                 _take_compact(category, severity, law, tip, s, e, "cp", m.group(0))
 
     hits = _dedupe_hits(hits)
+    hits = _downgrade_grade_terms(hits)
 
     level = "clean"
     for h in hits:

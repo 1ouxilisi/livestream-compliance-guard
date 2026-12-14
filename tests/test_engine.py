@@ -31,6 +31,25 @@ def test_clean_general():
     assert r["risk_level"] == "clean" and r["clean"] is True and r["count"] == 0
 
 
+def test_jadeite_grade_term_is_low_not_medium():
+    r = engine.detect("这款手镯是糯冰种，尺寸56圈口。", "jadeite", "douyin")
+    assert r["risk_level"] == "low"
+    assert any(h["category"] == "翡翠-种水描述" and h["severity"] == "low"
+               and h["match"] == "糯冰" for h in r["hits"])
+
+
+def test_jadeite_grade_term_with_exaggeration_stays_medium():
+    r = engine.detect("这款手镯是糯冰种，收藏级。", "jadeite", "douyin")
+    assert r["risk_level"] == "medium"
+    cats = {h["category"] for h in r["hits"]}
+    assert "翡翠-种水描述" in cats and "翡翠-夸饰品相" in cats
+
+
+def test_jadeite_grade_term_with_investment_claim_stays_high():
+    r = engine.detect("糯冰种手镯，买到就是赚到。", "jadeite", "douyin")
+    assert r["risk_level"] == "high"
+
+
 def test_jadeite_compliant_is_low_only():
     r = engine.detect(CLEAN_JADE, "jadeite", "douyin")
     assert r["risk_level"] == "low"
