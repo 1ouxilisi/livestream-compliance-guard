@@ -71,6 +71,29 @@ def test_v111_investment_and_engagement_variants():
     assert normal["risk_level"] != "high"
 
 
+def test_v112_live_script_probe_gaps():
+    """v1.12：16 句真人口播探针暴露的四类漏检。"""
+    cases = [
+        ("点赞到1万我抽一条送你们", "诱导互动"),
+        ("这条我卖9800，商场同款要3万", "价格表述（需举证）"),
+        ("帝王绿级别，市面上找不到第二条", "翡翠-升值/捡漏诱导"),
+        ("不是A货我赔你十倍", "资质与引证（需举证）"),
+    ]
+    for text, category in cases:
+        r = engine.detect(text, "jadeite", "douyin")
+        assert any(h["category"] == category for h in r["hits"]), (text, r["hits"])
+
+    # 干净口播不能被新规则带偏
+    for text in (
+        "今天下单，48小时内从瑞丽发货",
+        "支持复检，复检结果和证书不一致可以退",
+        "价格我放在链接里，自己点开看",
+        "想看细节的把镜头拉近，我给你们打灯",
+        "这条有棉，不是无瑕的，我提前说清楚",
+    ):
+        assert engine.detect(text, "jadeite", "douyin")["risk_level"] == "clean", text
+
+
 # ---------- shim 同一性（向后兼容）----------
 def test_shim_reexports_same_engine():
     assert server.detect is engine.detect
@@ -221,7 +244,7 @@ def test_boundary_inputs_do_not_crash():
 def test_rules_store_counts():
     m = rules_store.meta()
     # v1.11：补“涨X倍/涨X%”“老铁扣1”两类通用口语变体；18 规则 / 73 替换
-    assert m["version"] == "v1.11"
+    assert m["version"] == "v1.12"
     assert m["core_rule_count"] == 18
     assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件
