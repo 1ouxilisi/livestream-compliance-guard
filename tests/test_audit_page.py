@@ -15,6 +15,15 @@ def test_audit_form_has_free_report_entry():
     assert "整场直播话术体检" in html
     assert "生成体检报告" in html
     assert "不上传第三方" in html
+    assert "API / MCP 接入说明" in html
+    assert '<a class="btn light" href="/pricing">API 接入</a>' not in html
+
+
+def test_default_report_title_uses_platform_and_industry():
+    html = build_audit_report(
+        "全网最低价，最后一天", industry="jadeite", platform="douyin")
+    assert "抖音翡翠直播间 · 话术体检报告" in html
+
 
 
 def test_report_contains_summary_and_fix_list():

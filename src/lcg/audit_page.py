@@ -22,6 +22,8 @@ LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "
 LEVEL_COLOR = {"high": "#b91c1c", "medium": "#c2410c", "low": "#a16207", "clean": "#15803d"}
 LEVEL_BG = {"high": "#fef2f2", "medium": "#fff7ed", "low": "#fefce8", "clean": "#f0fdf4"}
 RANK = {"high": 3, "medium": 2, "low": 1, "clean": 0}
+INDUSTRY_CN = {"general": "", "jadeite": "翡翠", "food": "食品", "cosmetics": "化妆品"}
+PLATFORM_CN = {"douyin": "抖音", "kuaishou": "快手", "shipinhao": "视频号", "taobao": "淘宝直播"}
 
 MAX_CHARS = 5000
 MAX_SEGMENTS = 200
@@ -68,6 +70,13 @@ def split_script(raw: str) -> list[str]:
             else:
                 chunks.append(part)
     return chunks[:MAX_SEGMENTS]
+
+
+def _default_title(industry: str, platform: str) -> str:
+    """没填标题时，用“平台+行业+直播间”生成更像客户报告的名字。"""
+    platform_label = PLATFORM_CN.get(platform, platform or "直播")
+    industry_label = INDUSTRY_CN.get(industry, "")
+    return f"{platform_label}{industry_label}直播间 · 话术体检报告"
 
 
 def _result_rows(segments: list[str], industry: str, platform: str) -> list[dict[str, Any]]:
@@ -222,6 +231,7 @@ CSS = """
 :root{--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--panel:#f9fafb;--brand:#0f766e}
 *{box-sizing:border-box}
 body{margin:0;background:#fff;color:var(--ink);font:15px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--brand)}
 .page{max-width:900px;margin:0 auto;padding:48px 40px}
 h1{font-size:28px;margin:0 0 6px}h2{font-size:18px;margin:34px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .meta{color:var(--muted);font-size:13px}
@@ -245,6 +255,7 @@ th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--
 .contact-qr p{margin:0;color:var(--muted);font-size:13px}
 .contact-wechat{font-size:14px}
 .note{color:var(--muted);font-size:12.5px;margin-top:8px}
+.dev-link{font-size:12px}
 .actions{margin:20px 0;display:flex;gap:10px;flex-wrap:wrap}
 .btn{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:9px 14px;font:600 14px/1.2 inherit;cursor:pointer}
 .btn.alt{background:#21262d}.btn.light{background:#e5e7eb;color:#111827}
@@ -297,18 +308,17 @@ label{{font-size:13px;color:var(--muted)}}select{{margin-left:6px;padding:8px 10
   <div class="row">
     <label>行业<select name="industry">{industry_options}</select></label>
     <label>平台<select name="platform">{platform_options}</select></label>
-    <label>标题<input name="title" maxlength="60" placeholder="可选，如：XX 直播间" style="margin-left:6px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:14px inherit;width:220px"></label>
+    <label>标题<input name="title" maxlength="60" placeholder="可选，如：XX 翡翠直播间" style="margin-left:6px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:14px inherit;width:220px"></label>
   </div>
   <div class="actions">
     <button class="btn" type="submit">生成体检报告</button>
     <button class="btn light" type="button" onclick="fillSample()">填入示例</button>
     <a class="btn light" href="/audit?sample=1">看示例报告</a>
     <a class="btn light" href="/demo">单句试测</a>
-    <a class="btn light" href="/pricing">API 接入</a>
   </div>
 </form>
 {_contact_block()}
-<p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不上传第三方，不保存。</p>
+<p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不上传第三方，不保存。<br><span class="dev-link">开发者：<a href="/pricing">API / MCP 接入说明</a></span></p>
 <script>
 function fillSample(){{
   document.querySelector('textarea[name=script]').value = "全网最低价，最后一天\\n原价999，今天只要99\\n加微信私下转账更便宜\\n这款翡翠是收藏级，买到就是赚到";
@@ -331,7 +341,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     meta = rules_store.meta()
     rules_version = str(meta.get("version") or "v1.11")
     overall = str(summary.get("overall_risk") or "clean")
-    title_text = (title or "直播话术合规体检报告").strip()[:60]
+    title_text = (title or _default_title(industry, platform)).strip()[:60]
     conclusion = {
         "high": "存在高危表达，建议先按下方清单整改，再开播或发布。",
         "medium": "存在中风险表达，需补举证材料或改写后再用。",
