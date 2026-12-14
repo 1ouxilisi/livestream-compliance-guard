@@ -137,7 +137,16 @@ __TOPBAR__
 
     var rw = d.rewrite ? String(d.rewrite.rewritten||'') : '';
     var bad = /(建议删除|请人工|需真实|下单咨询|私聊|内部价|加微信|扣1|转账|（)/;
-    if(rw && !bad.test(rw)){
+    var opts = (d.rewrite && d.rewrite.options) ? d.rewrite.options : [];
+    if(opts.length){
+      html+='<div class="card"><div class="hint" style="margin-bottom:2px">可以照这句念</div>'+
+        opts.map(function(o,i){
+          var tag = (i>0 && o.bucket===opts[i-1].bucket) ? '或' : o.bucket;
+          return '<div class="rw"><strong style="color:#0f766e">'+esc(tag)+'</strong>　'+esc(o.text)+
+            (o.note?'<div class="meta">'+esc(o.note)+'</div>':'')+'</div>';
+        }).join('')+
+        '<div class="meta">按话术类型给的整句替换，已带上这句里的报价；念之前确认价格和证书编号属实。</div></div>';
+    } else if(rw && !bad.test(rw)){
       html+='<div class="card"><div class="hint" style="margin-bottom:8px">规则改写参考 · 复检结果：<strong style="color:'+
         (color[d.rewrite.rewritten_risk]||'#66736b')+'">'+esc(label[d.rewrite.rewritten_risk]||d.rewrite.rewritten_risk)+
         '</strong></div><div class="rw">'+esc(rw)+'</div>'+

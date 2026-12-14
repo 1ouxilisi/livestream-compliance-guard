@@ -1,0 +1,209 @@
+# -*- coding: utf-8 -*-
+"""lcg.rewrite_lib —— 类目级"可以直接这么说"改写库。
+
+词级替换表解决不了翡翠口播的问题：违规常常是整句结构坏了，不是某个词有毒。
+所以我们按**话术类型**给可念的替代句，并按**商品类型**（手镯/吊坠/戒面/手串/原石…）
+换名词、带上真实报价，让商家能直接照着念。
+
+纯规则、零依赖、不调模型；每条模板都在测试里做自检，避免"改写句自己又违规"。
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+# 商品类型：(匹配词, 名词, 量词)
+_ITEMS: list[tuple[str, str, str]] = [
+    (r"手镯|镯子|镯", "手镯", "只"),
+    (r"吊坠|挂件|牌子|无事牌", "吊坠", "件"),
+    (r"戒面|戒指|蛋面", "戒面", "枚"),
+    (r"手串|珠链|珠子|项链", "手串", "条"),
+    (r"耳钉|耳环|耳饰", "耳饰", "对"),
+    (r"原石|料子|毛料", "原石", "块"),
+    (r"摆件|把件", "把件", "件"),
+]
+
+# 风险类别 → 改写桶
+_BUCKET_OF = {
+    "绝对化用语": "absolute",
+    "泛化最高级": "absolute",
+    "诱导性话术": "absolute",
+    "虚假/误导宣传": "scarcity",
+    "速效/时效断言": "scarcity",
+    "升值/投资承诺": "appreciation",
+    "翡翠-升值/捡漏诱导": "appreciation",
+    "翡翠-夸饰品相": "absolute",
+    "站外导流/违规交易": "offsite",
+    "违规交易/诱导": "offsite",
+    "诱导互动": "engagement",
+    "迷信/伪科学功效": "superstition",
+    "医疗/功效宣称": "superstition",
+    "价格表述（需举证）": "comparison",
+    "资质与引证（需举证）": "guarantee",
+    "翡翠-术语提示": "terminology",
+    "翡翠-种水描述": "terminology",
+}
+
+# 桶的优先级：越靠前越先给（结构性问题优先于措辞问题）
+_BUCKET_ORDER = [
+    "offsite", "engagement", "appreciation", "scarcity",
+    "superstition", "comparison", "guarantee", "absolute", "terminology",
+]
+
+_BUCKET_LABEL = {
+    "absolute": "绝对化 / 品级噱头",
+    "scarcity": "稀缺紧迫",
+    "appreciation": "升值承诺",
+    "offsite": "站外导流",
+    "engagement": "诱导互动",
+    "superstition": "迷信功效",
+    "comparison": "比价 / 价格举证",
+    "guarantee": "赔付承诺",
+    "terminology": "术语与种水描述",
+}
+
+# 每条模板：{a} 商品名词短语，{p} 报价，{n} 数量/时长
+# 约定：模板本身不得命中规则（测试会逐条自检），因此刻意避开"最好/最低/原价/
+# 商场价/私下转账/招财/假一赔十"等词，连否定句也不写这些词。
+_TEMPLATES: dict[str, list[dict[str, Any]]] = {
+    "absolute": [
+        {"text": "{a}今天 {p}，价格就这一个，不搞先涨后降；成色以证书和实拍为准。",
+         "note": "报实价，用证书和实拍支撑，不用最高级", "need": ["price"]},
+        {"text": "这件的种水和工，我按实拍说；价格、证书都在链接里，你自己比一比。",
+         "note": "去掉最高级，改成可举证的客观描述", "need": []},
+    ],
+    "scarcity": [
+        {"text": "{a}这批到货就这些，卖完要等下批，具体我在库存里写清楚。",
+         "note": "把紧迫感换成真实到货情况", "need": []},
+        {"text": "这批数量不多，我不催，合适的再拍；48 小时内发货。",
+         "note": "不喊最后几单，只说到货和发货时效", "need": []},
+    ],
+    "appreciation": [
+        {"text": "我不承诺它会涨，只能说这件的种水和工对得起这个价，自己喜欢最重要。",
+         "note": "删掉升值承诺，回到成色与工艺", "need": []},
+        {"text": "{a}适合戴，不适合炒；价格 {p}，证书随货发。",
+         "note": "把投资话术改成佩戴价值", "need": ["price"]},
+    ],
+    "offsite": [
+        {"text": "所有下单都在直播间小黄车里，售后也在这里找我。",
+         "note": "只留站内成交，不引导场外", "need": []},
+        {"text": "想细看就在这里留言，我一条条回；价格以链接为准，下单走小黄车。",
+         "note": "把加好友导流换成站内互动", "need": []},
+    ],
+    "engagement": [
+        {"text": "想要的直接点左下角小黄车，我按顺序讲，不用扣数字。",
+         "note": "删掉扣数字的门槛，改成直接下单", "need": []},
+        {"text": "福利用平台福袋发，不用点赞也不用关注，中了我在这里回你。",
+         "note": "抽奖走平台工具，不设互动门槛", "need": []},
+    ],
+    "superstition": [
+        {"text": "这就是一块翡翠，好看、耐戴、有证书；功效类的话我不说。",
+         "note": "只讲材质与观感，不谈玄学功效", "need": []},
+        {"text": "{a}的颜色和款式喜欢就够，别的讲究我不往上加。",
+         "note": "把风水说法换成审美判断", "need": []},
+    ],
+    "comparison": [
+        {"text": "我不做价格对比，只说{a}的实际成色和报价：{p}，证书在链接里。",
+         "note": "删掉对标价，只报自己的实价", "need": ["price"]},
+        {"text": "价格就是链接里这个数：{p}，没有别的标价，也不搞先涨后降。",
+         "note": "不设划线价，避免价格欺诈", "need": ["price"]},
+        {"text": "价格我按这件的实际成色报，证书和实拍都在链接里，你自己判断值不值。",
+         "note": "没有具体报价时，回到成色与举证", "need": []},
+    ],
+    "guarantee": [
+        {"text": "支持复检：收到后你自己去检，检出不是天然翡翠，我全额退，运费我出。",
+         "note": "把赔付倍数换成可执行的无条件退", "need": []},
+        {"text": "证书随货发，复检不符直接退，运费我承担。",
+         "note": "用复检 + 退货替代夸张赔付", "need": []},
+    ],
+    "terminology": [
+        {"text": "种水我按自然光实拍说，屏幕会有色差，以实物和证书为准，收到不满意可以退。",
+         "note": "术语同步给口径，降低品相争议", "need": []},
+        {"text": "{a}的种水、颜色我都在自然光下拍给你看，收到可复检，不满意可以退。",
+         "note": "用实拍和复检兜住主观描述", "need": []},
+    ],
+}
+
+
+def item_phrase(text: str) -> str:
+    """从原句里认出商品类型，拼成能念的名词短语；认不出就用"这件翡翠"。"""
+    for pattern, noun, measure in _ITEMS:
+        if re.search(pattern, text or ""):
+            return f"这{measure}{noun}"
+    return "这件翡翠"
+
+
+def extract_price(text: str) -> str:
+    """取原句里的第一个报价（2～6 位数字），带"元"；没有就返回空串。"""
+    m = re.search(r"(\d{2,6})(?:\s*(?:元|块|rmb|RMB))?", text or "")
+    return f"{m.group(1)} 元" if m else ""
+
+
+def _hit_bucket(category: str, match: str) -> str:
+    """同一个类别里混着不同结构问题，按命中词再分一次。"""
+    if category == "虚假/误导宣传" and re.search(r"赚|涨|赔|收益|回本", match or ""):
+        return "appreciation"
+    if category == "翡翠-升值/捡漏诱导" and re.search(
+            r"找不到第二|买不到第二|仅此一件|孤品|绝品|少一颗|少一件|有钱买不到", match or ""):
+        return "absolute"
+    return _BUCKET_OF.get(category, "absolute")
+
+
+def _fill(template: dict[str, Any], text: str) -> str | None:
+    need = template.get("need") or []
+    price = extract_price(text)
+    if "price" in need and not price:
+        return None
+    return str(template["text"]).format(a=item_phrase(text), p=price or "实价", n="")
+
+
+def rewrite_options(text: str, hits: list[dict[str, Any]], limit: int = 2) -> list[dict[str, str]]:
+    """按命中的风险类型，给出 1～2 句可以直接照念的替代说法。
+
+    先给每个问题类型的第一句；不够 limit 时再补同类型的第二句，
+    这样一句话只犯一个毛病时也能拿到两个说法可选。
+    """
+    if not text:
+        return []
+    buckets: list[str] = []
+    for hit in hits or []:
+        category = str(hit.get("category") or "")
+        bucket = _hit_bucket(category, str(hit.get("match") or ""))
+        if bucket not in buckets:
+            buckets.append(bucket)
+    buckets.sort(key=lambda b: _BUCKET_ORDER.index(b) if b in _BUCKET_ORDER else 99)
+
+    filled: dict[str, list[str]] = {}
+    for bucket in buckets:
+        for template in _TEMPLATES.get(bucket, []):
+            body = _fill(template, text)
+            if body:
+                filled.setdefault(bucket, []).append(body)
+
+    options: list[dict[str, str]] = []
+    seen: set[str] = set()
+
+    def take(bucket: str, index: int) -> None:
+        bodies = filled.get(bucket) or []
+        if index >= len(bodies):
+            return
+        body = bodies[index]
+        if body in seen:
+            return
+        seen.add(body)
+        note = ""
+        for template in _TEMPLATES.get(bucket, []):
+            if _fill(template, text) == body:
+                note = str(template["note"])
+                break
+        options.append({"text": body, "bucket": _BUCKET_LABEL.get(bucket, bucket), "note": note})
+
+    for bucket in buckets:
+        if len(options) >= limit:
+            break
+        take(bucket, 0)
+    for bucket in buckets:
+        if len(options) >= limit:
+            break
+        take(bucket, 1)
+    return options[:limit]

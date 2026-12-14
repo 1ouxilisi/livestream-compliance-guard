@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass
 from functools import lru_cache
 from typing import Any, Dict, List
 
-from . import rules_store
+from . import rewrite_lib, rules_store
 from .models import SEV_ORDER, is_ordinal_first, normalize_compact, normalize_text, validate_context
 
 _DISCLAIMER = "仅为合规风险提示，不构成法律意见，以监管机关与平台最新规则为准。"
@@ -278,13 +278,18 @@ def suggest_rewrite(text: str, industry: str = "general",
         replacements.append({"from": m, "to": _replacement_for(m)})
     rewritten = _apply_replacements(text if isinstance(text, str) else "", res["hits"])
     recheck = detect(rewritten, industry, platform)
+    # 词级替换只管得了"某个词有毒"；翡翠口播多半是整句承诺结构坏了，
+    # 因此额外给 1~2 句同类话术的"可以直接念"版本（带商品名与真实报价）。
+    options = rewrite_lib.rewrite_options(
+        text if isinstance(text, str) else "", res["hits"])
     return {"original": text, "risk_level": res["risk_level"],
             "replacements": replacements,
             "rewritten": rewritten,
             "rewritten_risk": recheck["risk_level"],
             "rewritten_clean": recheck["clean"],
-            "note": "规则替换为参考；改写全文已做规则复检，正式使用前仍建议人工复核，"
-                    "完整话术改写可在 LLM 增强模式下生成。"}
+            "options": options,
+            "note": "options 为按话术类型给的整句替换，可直接照念；rewritten 为词级替换参考。"
+                    "两者都不构成合规保证，价格、证书等事实须商家自行核实。"}
 
 
 def get_rules(industry: str = "general", platform: str = "douyin") -> Dict[str, Any]:

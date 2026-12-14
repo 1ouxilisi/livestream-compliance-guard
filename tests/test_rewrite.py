@@ -1,0 +1,111 @@
+# -*- coding: utf-8 -*-
+"""类目级改写库：模板自检、覆盖、商品适配、报告与单句页渲染。"""
+import re
+
+from lcg import engine, rewrite_lib
+from lcg.audit_page import build_audit_report
+
+PLANTED = [
+    "全网最低价，今天这条只要999",
+    "这件是收藏级，买到就是赚到",
+    "加微信私下转账更漂亮",
+    "评论区扣1，我给你们上链接",
+    "最后3单，拍完就没有了",
+    "这批料子稳涨，明年翻一倍",
+    "戴这个能招财辟邪",
+    "帝王绿级别，市面上找不到第二条",
+    "点赞到1万我抽一条送你们",
+    "这条我卖9800，商场同款要3万",
+    "不是A货我赔你十倍",
+    "纯天然A货，假一赔十",
+]
+
+REQUIRED_BUCKETS = [
+    "absolute", "scarcity", "appreciation", "offsite",
+    "engagement", "superstition", "comparison", "guarantee",
+]
+
+
+def test_every_bucket_has_at_least_two_templates():
+    for bucket in REQUIRED_BUCKETS:
+        assert len(rewrite_lib._TEMPLATES[bucket]) >= 2, bucket
+
+
+def test_templates_do_not_trigger_high_or_medium_rules():
+    """改写句自己不能又是违规句；否定句里出现禁用词也算命中，所以模板刻意避开。"""
+    for bucket, items in rewrite_lib._TEMPLATES.items():
+        for item in items:
+            sentence = item["text"].format(a="这只手镯", p="999 元", n="48")
+            result = engine.detect(sentence, "jadeite", "douyin")
+            assert result["risk_level"] in ("clean", "low"), (
+                bucket, sentence, [h["category"] for h in result["hits"]])
+
+
+def test_all_planted_sentences_get_speakable_options():
+    for sentence in PLANTED:
+        detected = engine.detect(sentence, "jadeite", "douyin")
+        options = rewrite_lib.rewrite_options(sentence, detected["hits"])
+        assert options, sentence
+        assert options[0]["text"].strip()
+        assert options[0]["bucket"]
+        for option in options:
+            assert "（" not in option["text"]
+            assert "建议删除" not in option["text"]
+
+
+def test_options_are_capped_at_two_and_deduped():
+    detected = engine.detect("全网最低价，买到就是赚到，加微信私下转账", "jadeite", "douyin")
+    options = rewrite_lib.rewrite_options("全网最低价，买到就是赚到，加微信私下转账",
+                                          detected["hits"])
+    assert 1 <= len(options) <= 2
+    assert len({o["text"] for o in options}) == len(options)
+
+
+def test_item_noun_follows_the_actual_product():
+    bracelet = "这只手镯最后3单，卖完下架"
+    pendant = "这个吊坠最后3单，卖完下架"
+    ring = "这枚戒面最后3单，卖完下架"
+    assert "手镯" in rewrite_lib.rewrite_options(
+        bracelet, engine.detect(bracelet, "jadeite", "douyin")["hits"])[0]["text"]
+    assert "吊坠" in rewrite_lib.rewrite_options(
+        pendant, engine.detect(pendant, "jadeite", "douyin")["hits"])[0]["text"]
+    assert "戒面" in rewrite_lib.rewrite_options(
+        ring, engine.detect(ring, "jadeite", "douyin")["hits"])[0]["text"]
+
+
+def test_price_from_original_sentence_is_reused():
+    sentence = "这条手镯我卖9800，商场同款要3万"
+    detected = engine.detect(sentence, "jadeite", "douyin")
+    options = rewrite_lib.rewrite_options(sentence, detected["hits"])
+    assert any("9800 元" in o["text"] for o in options)
+    # 不能被对标价带跑：只出现自己的报价
+    assert all("3万" not in o["text"] and "30000" not in o["text"] for o in options)
+
+
+def test_empty_input_returns_no_options():
+    assert rewrite_lib.rewrite_options("", []) == []
+    assert rewrite_lib.rewrite_options("这条手镯很润", []) == []
+
+
+def test_suggest_rewrite_carries_options():
+    result = engine.suggest_rewrite("全网最低价，今天这条只要999", "jadeite", "douyin")
+    assert result["options"], result
+    assert result["options"][0]["text"] in result["options"][0]["text"].strip()
+
+
+def test_report_renders_speakable_block_and_column():
+    html = build_audit_report(
+        "全网最低价，今天这条只要999\n加微信私下转账更便宜",
+        industry="jadeite", platform="douyin")
+    assert "可以照这句念" in html
+    assert "可以这么说" in html
+    assert "照这句念" in html
+    # 不能再出现占位式半成品
+    assert "建议删除或改为客观" not in html.split("可以这么说")[0]
+
+
+def test_options_have_no_broken_brace_placeholders():
+    for sentence in PLANTED:
+        detected = engine.detect(sentence, "jadeite", "douyin")
+        for option in rewrite_lib.rewrite_options(sentence, detected["hits"]):
+            assert not re.search(r"\{[a-z]\}", option["text"]), option["text"]

@@ -16,7 +16,7 @@ import os
 import re
 from typing import Any
 
-from . import aggregator, engine, pipeline, rules_store
+from . import aggregator, pipeline, rewrite_lib, rules_store
 from .theme import CONTACT_ONCLICK, THEME_CSS, bottom_nav, topbar
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
@@ -92,29 +92,33 @@ def _result_rows(segments: list[str], industry: str, platform: str) -> list[dict
     return rows
 
 
-def _rewrite(text: str, industry: str, platform: str) -> tuple[str, bool]:
-    """返回（改写全文，是否有真实词表替换）。
-
-    没有词表映射时引擎会用占位句填充，直接展示会很丑；这类句子只给建议，
-    不展示“改写参考”。
-    """
+def _speakable(text: str, hits: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """按话术类型给出可直接照念的替代句；失败时静默降级为空。"""
     try:
-        result = engine.suggest_rewrite(text, industry, platform)
-        rewritten = str(result.get("rewritten") or "")
-        real_mappings = [
-            item for item in (result.get("replacements") or [])
-            if "建议删除" not in str(item.get("to", ""))
-        ]
-        has_mapping = bool(real_mappings) and "建议删除" not in rewritten
-        # 结构型问题（站外导流、诱导、迷信）不是换词能解决的；机械替换会把句子
-        # 拼成“请在直播间下单咨询私聊我”这种半成品，宁可不展示。
-        bad_markers = ("（", "建议删除", "需真实", "请人工", "下单咨询",
-                       "私聊", "内部价", "加微信", "扣1", "转账")
-        if has_mapping and any(marker in rewritten for marker in bad_markers):
-            return "", False
-        return rewritten, has_mapping
+        return rewrite_lib.rewrite_options(text, hits or [])
     except Exception:
-        return "", False
+        return []
+
+
+def _say_block(options: list[dict[str, str]]) -> str:
+    if not options:
+        return ""
+    items_list = []
+    previous = ""
+    for option in options:
+        bucket = str(option.get("bucket") or "")
+        tag = "或" if bucket == previous else bucket
+        previous = bucket
+        items_list.append(
+            f'<p class="say-item"><span class="say-tag">{_esc(tag)}</span>{_esc(option["text"])}</p>')
+    items = "".join(items_list)
+    notes: list[str] = []
+    for o in options:
+        note = str(o.get("note") or "")
+        if note and note not in notes:
+            notes.append(note)
+    note_html = f'<p class="say-note">改写思路：{_esc("；".join(notes))}</p>' if notes else ""
+    return f'<div class="say"><div class="say-h">可以照这句念</div>{items}{note_html}</div>'
 
 
 def _contact_block() -> str:
@@ -157,9 +161,7 @@ def _top_fixes(rows: list[dict[str, Any]], industry: str, platform: str) -> str:
     cards = []
     for row in flagged[:5]:
         hits = row.get("hits") or []
-        rewritten, has_mapping = _rewrite(str(row["text"]), industry, platform)
-        rewrite_block = (f'<p class="rewrite"><b>规则改写参考：</b>{_esc(rewritten)}</p>'
-                         if has_mapping and rewritten and rewritten != row["text"] else "")
+        say_block = _say_block(_speakable(str(row["text"]), hits))
         hit_blocks = []
         seen = set()
         for hit in hits:
@@ -180,7 +182,7 @@ def _top_fixes(rows: list[dict[str, Any]], industry: str, platform: str) -> str:
   <div class="fix-head"><span class="num">第 {row["seq"]} 句</span>{_tag(str(row.get("risk_level", "clean")))}</div>
   <p class="quote">{_esc(row["text"])}</p>
   {''.join(hit_blocks)}
-  {rewrite_block}
+  {say_block}
 </div>''')
     return "".join(cards) if cards else '<p class="note">没有发现需要优先整改的句子。</p>'
 
@@ -215,6 +217,9 @@ def _review_table(rows: list[dict[str, Any]]) -> str:
             if s_text and s_text not in suggestions:
                 suggestions.append(s_text)
         suggestion = "<br>".join(suggestions)
+        options = _speakable(str(row["text"]), hits)
+        if options:
+            suggestion = "<br>".join(_esc(o["text"]) for o in options)
         body.append(f'''<tr>
   <td class="num">{row["seq"]}</td>
   <td>{_esc(row["text"])}</td>
@@ -225,7 +230,7 @@ def _review_table(rows: list[dict[str, Any]]) -> str:
     more = ""
     if len(flagged) > MAX_REPORT_ROWS:
         more = f'<p class="note">仅展示前 {MAX_REPORT_ROWS} 条，共 {len(flagged)} 条待整改。</p>'
-    return f'''<table><thead><tr><th>#</th><th>原句</th><th>风险</th><th>问题类型</th><th>建议</th></tr></thead>
+    return f'''<table><thead><tr><th>#</th><th>原句</th><th>风险</th><th>问题类型</th><th>可以这么说</th></tr></thead>
 <tbody>{''.join(body)}</tbody></table>{more}'''
 
 
@@ -244,7 +249,12 @@ h2{font-size:18px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid 
 .fix{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0;background:#fff;box-shadow:var(--shadow-sm)}
 .fix-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}.fix-head .num{font-size:12px;color:var(--muted);letter-spacing:.04em}
 .quote{background:var(--panel);border-left:3px solid var(--brand);padding:10px 13px;margin:9px 0;font-size:14px;border-radius:0 8px 8px 0}
-.hint{color:var(--muted);font-size:13px;margin:5px 0}.rewrite{background:var(--brand-soft);border-left:3px solid var(--brand);padding:10px 13px;margin:9px 0;font-size:13.5px;border-radius:0 8px 8px 0}
+.hint{color:var(--muted);font-size:13px;margin:5px 0}
+.say{background:var(--brand-soft);border-left:3px solid var(--brand);border-radius:0 8px 8px 0;padding:11px 14px;margin:11px 0}
+.say-h{font-size:12px;color:var(--brand);letter-spacing:.06em;font-weight:700;margin-bottom:4px}
+.say-item{margin:7px 0;font-size:14.5px;line-height:1.7}
+.say-tag{display:inline-block;font-size:11px;color:#fff;background:var(--brand);border-radius:6px;padding:1px 6px;margin-right:7px;vertical-align:1px;letter-spacing:.02em}
+.say-note{color:var(--muted);font-size:12.5px;margin:8px 0 0;line-height:1.6}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
 th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--muted);width:34px}th:nth-child(1){width:44px}
 th:nth-child(3),td:nth-child(3){width:74px}th:nth-child(4),td:nth-child(4){width:146px}

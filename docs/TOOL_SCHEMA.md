@@ -53,7 +53,10 @@
                     { "from": "保真", "to": "配鉴定证书、支持复检" } ],
   "rewritten": "按命中区间替换拼回的改写全文（规则层为机械替换，LLM 层可更自然）",
   "rewritten_risk": "clean", "rewritten_clean": true,
-  "note": "规则替换为参考；改写全文已做规则复检（B7 闭环），正式使用前仍建议人工复核，完整话术可在 LLM 增强模式下生成。" }
+  "options": [ { "bucket": "绝对化 / 品级噱头",
+                 "text": "这只手镯今天 9800 元，价格就这一个，不搞先涨后降；成色以证书和实拍为准。",
+                 "note": "报实价，用证书和实拍支撑，不用最高级" } ],
+  "note": "options 为按话术类型给的整句替换（可直接照念，按实际货品换名词并带原句报价）；rewritten 为词级替换参考。两者都不构成合规保证。" }
 ```
 
 ## 5. scan_smart(text, industry, platform, use_llm=true)
