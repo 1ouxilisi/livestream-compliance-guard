@@ -187,13 +187,13 @@ def rewrite_options(text: str, hits: list[dict[str, Any]], limit: int = 2) -> li
     options: list[dict[str, str]] = []
     seen: set[str] = set()
 
-    def take(bucket: str, index: int) -> None:
+    def take(bucket: str, index: int) -> bool:
         bodies = filled.get(bucket) or []
         if index >= len(bodies):
-            return
+            return False
         body = bodies[index]
         if body in seen:
-            return
+            return False
         seen.add(body)
         note = ""
         for template in _TEMPLATES.get(bucket, []):
@@ -201,13 +201,14 @@ def rewrite_options(text: str, hits: list[dict[str, Any]], limit: int = 2) -> li
                 note = str(template["note"])
                 break
         options.append({"text": body, "bucket": _BUCKET_LABEL.get(bucket, bucket), "note": note})
+        return True
 
+    # 先把最主要的那类说法给足（同一类型两句可选），不够再依次补下一类，
+    # 避免"赔付问题"的第二句跑成"术语解释"这种跑题搭配。
     for bucket in buckets:
-        if len(options) >= limit:
-            break
-        take(bucket, 0)
-    for bucket in buckets:
-        if len(options) >= limit:
-            break
-        take(bucket, 1)
+        index = 0
+        while len(options) < limit:
+            if not take(bucket, index):
+                break
+            index += 1
     return options[:limit]
