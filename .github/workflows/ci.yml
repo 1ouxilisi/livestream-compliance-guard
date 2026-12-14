@@ -9,6 +9,8 @@ jobs:
   rules-and-evals:
     name: Rules sync · lint · baseline · pytest · wheel · evals · mutation
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -71,10 +73,18 @@ jobs:
       - name: Mutation robustness (regenerate MUTATION_BENCHMARK)
         run: python evals/run_mutation_benchmark.py
 
-      # 评测会刷新 reports/BENCHMARK.md；若有变化则提交回仓库，保持报告与代码同步
+      # 评测会刷新 reports/*；若有变化则提交并推送回仓库，保持报告与代码同步
       - name: Commit refreshed BENCHMARK
+        if: github.event_name == 'push'
+        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add reports/BENCHMARK.md reports/MUTATION_BENCHMARK.md reports/MUTATION_BENCHMARK.json
-          git diff --staged --quiet || git commit -m "chore(benchmark): refresh benchmark reports [skip ci]"
+          if git diff --staged --quiet; then
+            echo "reports unchanged, nothing to push"
+            exit 0
+          fi
+          git commit -m "chore(benchmark): refresh benchmark reports [skip ci]"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
