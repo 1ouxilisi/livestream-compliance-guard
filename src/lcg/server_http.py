@@ -62,7 +62,8 @@ _AUDIT_PATH = "/audit"
 _PUBLIC_PATHS = {
     "/", "/app", "/healthz", "/pricing", _AUDIT_PATH, _DEMO_PATH,
     _DEMO_API_PATH, _DEMO_API_PATH + "/",
-    "/favicon.ico", "/robots.txt",
+    "/favicon.ico", "/robots.txt", "/manifest.webmanifest", "/manifest.json",
+    "/sw.js",
 }
 _STATIC_DIR = Path(__file__).parent / "static"
 
@@ -464,6 +465,19 @@ async def favicon(request):
     return FileResponse(_STATIC_DIR / "favicon.svg", media_type="image/svg+xml")
 
 
+async def manifest(request):
+    """PWA 清单：装到主屏后以独立窗口打开，图标与启动路径都指向 /app。"""
+    return FileResponse(_STATIC_DIR / "manifest.webmanifest",
+                        media_type="application/manifest+json")
+
+
+async def service_worker(request):
+    """Service Worker 必须从根路径提供，作用域才是全站。"""
+    return FileResponse(_STATIC_DIR / "sw.js", media_type="application/javascript",
+                        headers={"Service-Worker-Allowed": "/",
+                                 "Cache-Control": "no-cache"})
+
+
 async def robots(request):
     return PlainTextResponse("User-agent: *\nAllow: /\n")
 
@@ -499,6 +513,9 @@ def build_app(token: "str | list[str] | None" = None,
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))
     app.router.routes.insert(0, Route("/favicon.ico", favicon, methods=["GET"]))
     app.router.routes.insert(0, Route("/robots.txt", robots, methods=["GET"]))
+    app.router.routes.insert(0, Route("/manifest.webmanifest", manifest, methods=["GET"]))
+    app.router.routes.insert(0, Route("/manifest.json", manifest, methods=["GET"]))
+    app.router.routes.insert(0, Route("/sw.js", service_worker, methods=["GET"]))
     key_records = merge_records(
         load_records(os.environ.get("LCG_KEYS_FILE", DEFAULT_KEYS_FILE)),
         records_from_env(),

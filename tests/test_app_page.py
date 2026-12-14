@@ -51,3 +51,14 @@ async def test_root_redirects_to_app_and_app_is_public():
     finally:
         server.should_exit = True
         await task
+
+
+def test_app_page_declares_pwa():
+    """首页要能装到主屏：manifest、图标、SW 注册齐全。"""
+    from lcg.app_page import render_app_html
+
+    html = render_app_html()
+    assert 'rel="manifest" href="/manifest.webmanifest"' in html
+    assert 'apple-touch-icon' in html
+    assert 'serviceWorker.register("/sw.js")' in html
+    assert 'name="theme-color"' in html

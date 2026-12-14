@@ -1,0 +1,23 @@
+{
+  "name": "直播合规体检",
+  "short_name": "合规体检",
+  "description": "开播前把整场口播过一遍：逐句标风险，给出可以直接照念的改法。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7f4",
+  "theme_color": "#0f6b57",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "整场体检", "url": "/audit", "icons": [{"src": "/static/icon-192.png", "sizes": "192x192"}]},
+    {"name": "单句试测", "url": "/demo", "icons": [{"src": "/static/icon-192.png", "sizes": "192x192"}]}
+  ]
+}

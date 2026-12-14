@@ -4,6 +4,12 @@
 
 规则库内容版本见 `rules/rules.v1.json` 的 `meta.version`（核心包当前 **v1.12**），与软件包版本相互独立；行业插件包在 `rules/plugins/*.json` 各自维护版本。
 
+## [0.13.0] - 2026-12-14
+
+### 新增
+- **可装到主屏（PWA）**：`/manifest.webmanifest`（独立窗口、竖屏、start_url `/app`、192/512 与 maskable 图标、整场体检 / 单句试测两个快捷方式）、`/sw.js` 离线壳。页面走网络优先保证改版即时生效，`/static/*` 走缓存优先；断网时回落到上次打开的首页。iOS 加 `apple-touch-icon` 与 `apple-mobile-web-app-*`，安卓 Chrome 可直接"添加到主屏幕"。
+- 顺带修掉此前的 `/manifest.json`、图标路径 401：清单、`sw.js`、图标全部走公开路由。
+
 ## [0.12.2] - 2026-12-14
 
 ### 修复

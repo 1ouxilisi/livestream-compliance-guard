@@ -6,8 +6,17 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
-HEAD_EXTRA = ('<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">'
-              '<meta name="theme-color" content="#0f6b57">')
+HEAD_EXTRA = (
+    '<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">'
+    '<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">'
+    '<link rel="manifest" href="/manifest.webmanifest">'
+    '<meta name="theme-color" content="#0f6b57">'
+    '<meta name="apple-mobile-web-app-capable" content="yes">'
+    '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
+    '<meta name="apple-mobile-web-app-title" content="合规体检">'
+    '<script>if("serviceWorker" in navigator){addEventListener("load",function(){'
+    'navigator.serviceWorker.register("/sw.js").catch(function(){})})}</script>'
+)
 
 THEME_CSS = """
 :root{

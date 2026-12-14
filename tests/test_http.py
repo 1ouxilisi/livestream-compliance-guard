@@ -329,5 +329,17 @@ async def test_public_assets_and_favicon_are_not_blocked():
                 assert ctype in r.headers["content-type"], path
                 assert len(r.content) > min_size, path
             assert (await client.get(f"http://127.0.0.1:{port}/rules")).status_code == 401
+
+            man = await client.get(f"http://127.0.0.1:{port}/manifest.webmanifest")
+            assert man.status_code == 200
+            assert "manifest+json" in man.headers["content-type"]
+            body = man.json()
+            assert body["start_url"] == "/app" and body["display"] == "standalone"
+            assert {i["sizes"] for i in body["icons"]} >= {"192x192", "512x512"}
+
+            sw = await client.get(f"http://127.0.0.1:{port}/sw.js")
+            assert sw.status_code == 200
+            assert "javascript" in sw.headers["content-type"]
+            assert sw.headers["service-worker-allowed"] == "/"
     finally:
         await _stop(server, task)
