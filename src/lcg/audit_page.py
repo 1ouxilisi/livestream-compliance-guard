@@ -527,7 +527,7 @@ def _contact_block() -> str:
     wechat_html = f'<p class="contact-wechat">微信：<b>{_esc(wechat)}</b></p>' if wechat else ""
     return f'''<div class="contact" id="contact">
 <h2>下一场，我帮你跑</h2>
-<p>前 3 场免费，只要真实反馈。把直播间或口播稿发我，我帮你出一份逐句报告。</p>
+<p>前 3 场免费，只要真实反馈。口播稿、直播回放、录音都行——没有文字稿就发我，我转成文字后出逐句报告。</p>
 {qr_html}{wechat_html}
 </div>'''
 
@@ -713,6 +713,9 @@ select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shad
 .side-card .actions{flex-direction:column;margin:4px 0 0}
 .side-card .actions .btn,.side-card .actions button{width:100%}
 .side-hint{font-size:12px;line-height:1.65;color:var(--muted);margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
+.no-script{margin:10px 0 0;padding:11px 14px;border:1px dashed #cfe2d8;border-radius:12px;background:#f7fbf8;font-size:13px;line-height:1.65;color:var(--muted)}
+.no-script b{color:var(--ink);font-weight:600}
+.no-script a{color:var(--brand);font-weight:700;text-decoration:none}
 .audit-main textarea{min-height:360px}
 /* 报告页：正文 + 右侧改稿浮层 */
 .report-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
@@ -822,12 +825,13 @@ def render_audit_form(error: str = "") -> str:
 <div class="page">
 <p class="eyebrow">免费体检 · 商家版</p>
 <h1>整场直播话术体检</h1>
-<p class="meta">粘贴整场话术（换行或句号都能切句，最多 {MAX_CHARS} 字），直接生成可打印、可转发的合规体检报告。纯规则、本地判定、不上传第三方模型。</p>
+<p class="meta">粘贴整场话术（换行或句号都能切句，最多 {MAX_CHARS} 字），直接生成可打印、可转发的合规体检报告。纯规则、服务端判定、不传第三方 AI、原文不落库。</p>
 {error_block}
 <form method="post" action="/audit">
   <div class="audit-grid">
     <div class="audit-main">
       <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
+      <p class="no-script"><b>没有文字稿？</b><a href="#contact">把直播回放或录音发我</a>，我帮你转成文字再出报告。口播稿、回放、录音都行。</p>
       <div class="annot-wrap">
         <div class="annot-head"><b id="liveCount">粘上就先检查，不用点按钮</b><span id="liveState"></span></div>
         <div id="annot"><p class="annot-empty">把口播稿粘在这里，自动标出会被限流、下架的句子。</p></div>
@@ -846,13 +850,13 @@ def render_audit_form(error: str = "") -> str:
           <a class="btn light" href="/audit?sample=1">看示例报告</a>
           <a class="btn light" href="/demo">单句试测</a>
         </div>
-        <p class="side-hint">纯规则判定，原文只在本次请求内处理，不落库、不上传第三方。谐音、暗示、语境类风险仍需人工复核。</p>
+        <p class="side-hint">纯规则判定，原文只用于本次体检，不落库、不传第三方 AI。谐音、暗示、语境类风险仍需人工复核。</p>
       </div>
     </aside>
   </div>
 </form>
 {contact_html}
-<p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不上传第三方，不保存。<br><span class="dev-link">开发者：<a href="/pricing">API / MCP 接入说明</a></span></p>
+<p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不传第三方 AI，原文不落库。<br><span class="dev-link">开发者：<a href="/pricing">API / MCP 接入说明</a></span></p>
 <script>
 function fillSample(){{
   document.querySelector('textarea[name=script]').value = "全网最低价，最后一天\\n原价999，今天只要99\\n加微信私下转账更便宜\\n这款翡翠是收藏级，买到就是赚到";

@@ -16,6 +16,9 @@ def test_app_home_collects_core_entries():
     assert "单句试测" in html
     assert "示例报告" in html
     assert "前 3 场免费" in html
+    assert "没有文字稿？" in html
+    assert "把回放 / 录音发我" in html
+    assert "不传第三方 AI" in html
     assert 'href="/audit"' in html
     assert 'href="/pricing"' in html
 

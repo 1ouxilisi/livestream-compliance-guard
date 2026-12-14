@@ -67,7 +67,7 @@ __TOPBAR__
 <div class="page">
   <p class="eyebrow">单句试测 · 免费</p>
   <h1>先试一句，看看怎么标<span class="badge">rules-only · 纯规则</span></h1>
-  <p class="sub">粘一句直播话术，马上看风险等级、命中词和改法。不调模型、不上传原文、不留稿。</p>
+  <p class="sub">粘一句直播话术，马上看风险等级、命中词和改法。不调模型、不传第三方 AI、原文不留存。</p>
 
   <textarea id="txt" maxlength="2000" placeholder="例如：这款减肥茶三天瘦十斤，无效全额退款，绝对安全无副作用。"></textarea>
 

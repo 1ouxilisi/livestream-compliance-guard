@@ -31,6 +31,8 @@ APP_CSS = """
 .hero-actions .ghost{border:1px solid rgba(255,255,255,.24);color:#fff;background:rgba(255,255,255,.06)}
 .hero-tags{position:relative;z-index:1;display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
 .hero-tags span{font-size:11.5px;color:#c9ded5;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 9px}
+.hero-alt{position:relative;z-index:1;margin:13px 0 0!important;font-size:13px!important;line-height:1.6!important;color:#bcd6ca!important}
+.hero-alt a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .proof{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 0}
 .proof div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .proof b{display:block;font-size:20px;line-height:1.1;color:var(--brand-deep)}
@@ -132,7 +134,8 @@ def render_app_html() -> str:
      <a class="primary" href="/audit">开始整场体检</a>
      <a class="ghost" href="/audit?sample=1">先看示例报告</a>
     </div>
-    <div class="hero-tags"><span>前 3 场免费</span><span>不上传原文</span><span>不存稿</span><span>报告可存长图</span></div>
+    <p class="hero-alt">没有文字稿？<a href="#contact">把回放 / 录音发我</a>，我帮你转成文字再体检。</p>
+    <div class="hero-tags"><span>前 3 场免费</span><span>不传第三方 AI</span><span>原文不落库</span><span>报告可存长图</span></div>
    </div>
    <div class="hero-demo" aria-hidden="true">
     <div class="hd-head"><b>话术体检报告</b><span>16 句 · 3 高危</span></div>
@@ -167,7 +170,7 @@ def render_app_html() -> str:
 
  <div class="section-title"><h2>三步，从稿子到报告</h2><span>不用装软件</span></div>
  <div class="how">
-  <div class="how-step"><span>01</span><b>粘稿</b><p>把最近一场口播稿整段粘进来。</p></div>
+  <div class="how-step"><span>01</span><b>发稿 / 粘稿</b><p>有文字稿就粘进来；只有回放或录音，发我帮你转文字。</p></div>
   <div class="how-step"><span>02</span><b>看报告</b><p>哪句高危、依据、怎么改，逐句写清楚；可存长图发群。</p></div>
   <div class="how-step"><span>03</span><b>决定要不要买</b><p>觉得准再付费；前 3 场免费。</p></div>
  </div>
@@ -177,7 +180,7 @@ def render_app_html() -> str:
   <a href="/pricing">看价格</a>
  </div>
  {contact_block}
- <div class="home-foot">风险提示，不构成法律意见；不承诺“包过审”。报告不上传第三方，不保存。</div>
+ <div class="home-foot">风险提示，不构成法律意见；不承诺“包过审”。报告不传第三方 AI，原文不落库。</div>
 </div>
 {bottom_nav("home")}
 </body></html>'''

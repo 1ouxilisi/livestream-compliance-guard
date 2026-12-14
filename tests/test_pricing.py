@@ -9,6 +9,9 @@ def test_pricing_renders_plans():
     assert "¥99" in html
     assert "整场逐句报告" in html
     assert "3 场体检" in html
+    assert "回放或录音" in html
+    assert "不传第三方 AI" in html
+    assert "原文不落库" in html
     assert "https://github.com/1ouxilisi/livestream-compliance-guard" in html
 
 

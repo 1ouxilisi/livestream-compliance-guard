@@ -24,7 +24,7 @@ _PLAN_COPY = {
         "price": "¥0",
         "unit": "/ 首场",
         "quota": "3 场体检 · 每场 300 句以内",
-        "desc": "把最近一场口播稿粘进来，先看报告准不准。前 3 场免费，不用留手机号，不用装软件。",
+        "desc": "把最近一场口播稿、回放或录音发我，先看报告准不准。前 3 场免费，不用留手机号，不用装软件。",
         "action": "先跑第一场",
         "href": "/audit",
     },
@@ -91,7 +91,7 @@ def _contact_block(wechat: str, qr: str) -> str:
                    if wechat else "")
     return f'''<div class="steps contact" id="contact">
  <h2>加微信，先跑一场</h2>
- <p class="desc">前 3 场免费，只要真实反馈。把直播间或口播稿发我，我帮你出一份逐句报告。</p>
+ <p class="desc">前 3 场免费，只要真实反馈。把直播间、口播稿、回放或录音发我，我帮你出一份逐句报告。</p>
  <div class="qrs">{qr_html}</div>
  {wechat_html}
 </div>'''
@@ -293,13 +293,13 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
  <div class="hero-copy">
   <p class="eyebrow">{BRAND} · 直播话术体检</p>
   <h1>开播前，<br><em>先给话术做个体检</em></h1>
-  <p class="sub">把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
+  <p class="sub">口播稿粘进来，回放或录音发我；逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
   <div class="hero-actions">
    <a class="mini" href="/audit">先免费跑三场</a>
    <a class="mini muted" href="/audit?sample=1">先看示例报告</a>
    {contact_btn}
   </div>
-  <div class="trust"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span><span>可存长图 / 可打印</span></div>
+  <div class="trust"><span>不用留手机号</span><span>不传第三方 AI</span><span>原文不落库</span><span>可存长图 / 可打印</span></div>
  </div>
  <div class="preview-card" aria-label="示例报告预览">
   <div class="preview-head"><span class="preview-dot"></span><span>示例报告</span><span class="preview-label">预览</span></div>
@@ -310,7 +310,7 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
   <a class="preview-link" href="/audit?sample=1">看完整示例报告 <span>→</span></a>
  </div>
 </section>
-<div class="principle"><b>先看报告，觉得准再付费。</b><span>前 3 场免费，不用留手机号；纯规则检测，不上传原文，不存稿。</span></div>
+<div class="principle"><b>先看报告，觉得准再付费。</b><span>前 3 场免费，不用留手机号；纯规则检测，不传第三方 AI，原文不落库。</span></div>
 <section class="section" id="plans">
  <div class="section-head"><p class="eyebrow">价格</p><h2>先免费跑三场，觉得准再买</h2><p class="section-sub">单场 ¥99，多店铺 ¥699 / 月；不自动续费，付款后人工开通。</p></div>
  <div class="grid">{''.join(cards)}</div>
@@ -318,20 +318,20 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
 <section class="section">
  <div class="section-head"><p class="eyebrow">怎么用</p><h2>三步，从稿子到报告</h2></div>
  <div class="flow">
-  <div class="flow-step"><span>01</span><h3>粘稿</h3><p>把最近一场口播稿整段粘进体检页，不用按句拆。</p></div>
+  <div class="flow-step"><span>01</span><h3>发稿 / 粘稿</h3><p>有文字稿就整段粘进来；只有回放或录音，发我帮你转成文字，不用按句拆。</p></div>
   <div class="flow-step"><span>02</span><h3>看报告</h3><p>哪句高危、依据是什么、怎么改，逐句写清楚；可打印、可转发。</p></div>
   <div class="flow-step"><span>03</span><h3>决定要不要买</span><p>觉得准再付费；单场 ¥99，多店铺 ¥699，{contact_step}。</p></div>
  </div>
 </section>
 <div class="report-cta">
- <div><p class="eyebrow">只看报告</p><h2>不接系统，也能直接用</h2><p>把稿子粘进体检页，生成逐句报告；可打印、可转发，还能存成一张 1080px 长图直接发群。每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p></div>
+ <div><p class="eyebrow">只看报告</p><h2>不接系统，也能直接用</h2><p>把稿子粘进来，或把回放 / 录音发我；生成逐句报告，可打印、可转发，还能存成一张 1080px 长图直接发群。每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p></div>
  <div class="report-cta-actions"><a class="mini" href="/audit">免费生成体检报告</a><a class="mini muted" href="/audit?sample=1">先看一份示例</a></div>
 </div>
 <section class="section">
  <div class="section-head"><p class="eyebrow">常见问题</p><h2>付款前会问的四件事</h2></div>
  <div class="faq">
-  <details><summary>免费那场怎么跑？</summary><p>把最近一场的稿子或回放发我，24 小时内出一份报告；不用留手机号，看报告觉得不准可以不付。</p></details>
-  <details><summary>稿子会不会外泄？</summary><p>只用于本次体检，不公开发布、不训练模型；报告发出后不留存原文，也不写入数据库。</p></details>
+  <details><summary>免费那场怎么跑？</summary><p>把最近一场的稿子、回放或录音发我，24 小时内出一份报告；不用留手机号，看报告觉得不准可以不付。</p></details>
+  <details><summary>稿子会不会外泄？</summary><p>原文会传到我们的服务器做规则判定，只用于本次体检：不落库、不传第三方 AI、不训练模型、不公开发布。</p></details>
   <details><summary>改完还会不会被平台判？</summary><p>它降低踩线概率，不等于平台免责；最终以平台审核和监管判定为准，报告里也写明了这一点。</p></details>
   <details><summary>能直接审语音吗？</summary><p>目前以文字稿为主；语音要先转写，翡翠术语的转写准确率正在用真实录音验证，验证完会写进产品说明。</p></details>
  </div>

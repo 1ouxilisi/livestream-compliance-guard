@@ -14,7 +14,10 @@ def test_audit_form_has_free_report_entry():
     html = render_audit_form()
     assert "整场直播话术体检" in html
     assert "生成体检报告" in html
-    assert "不上传第三方" in html
+    assert "不传第三方 AI" in html
+    assert "原文不落库" in html
+    assert "没有文字稿？" in html
+    assert "把直播回放或录音发我" in html
     assert "API / MCP 接入说明" in html
     assert '<a class="btn light" href="/pricing">API 接入</a>' not in html
 
