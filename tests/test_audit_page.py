@@ -85,4 +85,6 @@ def test_report_contact_block_only_when_configured(monkeypatch):
     assert "lcg_shangjia" in html
     assert "https://example.com/contact.png" in html
     assert "扫码加微信" in html
+    # 点“加微信”只滚动，不把 #contact 写进地址栏
+    assert 'onclick="event.preventDefault()' in html
 

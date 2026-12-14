@@ -48,8 +48,16 @@ a{color:var(--brand);text-decoration:none}
  .app-tabbar a.active{background:var(--brand-soft);color:var(--brand-deep);font-weight:700}
  .app-tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 }
+#contact{scroll-margin-top:84px}
 @media print{.topbar,.app-tabbar{display:none!important}body{background:#fff!important;padding-bottom:0!important}}
 """
+
+# 页面内滚动不写进地址栏：商家点了“加微信”后，复制出的链接不会带 #contact。
+CONTACT_ONCLICK = (
+    "event.preventDefault();"
+    "var c=document.getElementById('contact');"
+    "if(c){c.scrollIntoView({behavior:'smooth',block:'start'});}"
+)
 
 _ICONS = {
     "home": '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
@@ -76,9 +84,11 @@ def topbar(active: str = "", contact: bool = False) -> str:
     nav = []
     for key, label, href in links:
         cls = "active" if key == active else ""
+        extra = ""
         if key == "contact":
             cls = (cls + " contact-link").strip()
-        nav.append(f'<a class="{cls}" href="{href}">{label}</a>')
+            extra = f' onclick="{CONTACT_ONCLICK}"'
+        nav.append(f'<a class="{cls}" href="{href}"{extra}>{label}</a>')
     return (
         '<header class="topbar"><div class="topbar-in">'
         '<a class="brand" href="/app" aria-label="直播合规体检">'

@@ -17,7 +17,7 @@ import re
 from typing import Any
 
 from . import aggregator, engine, pipeline, rules_store
-from .theme import THEME_CSS, bottom_nav, topbar
+from .theme import CONTACT_ONCLICK, THEME_CSS, bottom_nav, topbar
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
 LEVEL_COLOR = {"high": "#b91c1c", "medium": "#c2410c", "low": "#a16207", "clean": "#15803d"}
@@ -373,7 +373,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     low = int(summary["risk_distribution"].get("low", 0))
     clean = int(summary["risk_distribution"].get("clean", 0))
     contact = _contact_block()
-    contact_btn = ('<a class="btn" href="#contact">加微信，帮我跑下一场</a>'
+    contact_btn = (f'<a class="btn" href="#contact" onclick="{CONTACT_ONCLICK}">加微信，帮我跑下一场</a>'
                    if contact else "")
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

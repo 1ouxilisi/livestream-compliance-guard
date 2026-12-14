@@ -12,7 +12,7 @@ import html
 import os
 
 from .plans import PLANS
-from .theme import THEME_CSS, bottom_nav, topbar
+from .theme import CONTACT_ONCLICK, THEME_CSS, bottom_nav, topbar
 
 _GITHUB = "https://github.com/1ouxilisi/livestream-compliance-guard"
 
@@ -117,12 +117,12 @@ def render_pricing_html() -> str:
     contact_wechat = (os.environ.get("LCG_CONTACT_WECHAT") or "").strip()
     contact_qr = (os.environ.get("LCG_CONTACT_QR") or "").strip()
     contact_html = _contact_block(contact_wechat, contact_qr)
-    contact_btn = ('<a class="mini muted" href="#contact">加微信咨询</a>'
+    contact_btn = (f'<a class="mini muted" href="#contact" onclick="{CONTACT_ONCLICK}">加微信咨询</a>'
                    if contact_html else "")
     contact_step = "或加微信咨询" if contact_html else "或提交订单信息"
     pay_action = ("把付款截图发到微信（备注“体检”），或点下方按钮提交订单信息"
                   if contact_html else "点下方按钮提交订单信息")
-    pay_contact_btn = ('<a class="mini muted" href="#contact">加微信发付款截图</a>'
+    pay_contact_btn = (f'<a class="mini muted" href="#contact" onclick="{CONTACT_ONCLICK}">加微信发付款截图</a>'
                        if contact_html else "")
     issue_url = _GITHUB + "/issues/new?template=api_key_request.md&title=直播合规体检订单"
     cards = []

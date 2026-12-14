@@ -80,6 +80,8 @@ def test_contact_block_shows_wechat_and_qr(monkeypatch):
     assert "lcg_shangjia" in html
     assert "https://example.com/contact.png" in html
     assert "微信咨询二维码" in html
+    # 点“加微信”只滚动，不把 #contact 写进地址栏
+    assert 'onclick="event.preventDefault()' in html
     # 客服码与收款码是两个独立入口，不能互相替代
     assert "扫码付款" in html
     assert "https://example.com/pay.png" in html
