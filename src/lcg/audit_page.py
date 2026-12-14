@@ -245,7 +245,7 @@ label{{font-size:13px;color:var(--muted)}}select{{margin-left:6px;padding:8px 10
 .error{{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:8px;padding:10px 12px}}
 </style></head><body><div class="page">
 <h1>整场直播话术体检</h1>
-<p class="meta">粘贴逐句话术（一行一句，最多 {MAX_CHARS} 字），直接生成可打印/转发的合规体检报告。纯规则、本地判定、不上传第三方模型。</p>
+<p class="meta">粘贴整场话术（换行或句号都能切句，最多 {MAX_CHARS} 字），直接生成可打印/转发的合规体检报告。纯规则、本地判定、不上传第三方模型。</p>
 {error_block}
 <form method="post" action="/audit">
   <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
