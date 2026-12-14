@@ -97,7 +97,7 @@ def render_app_html() -> str:
 {topbar("home", contact=contact_link)}
 <div class="app">
  <section class="hero-app">
-  <div class="hero-top"><span class="hero-kicker">翡翠直播间 · 开播前</span><span class="hero-free">免费体检一场</span></div>
+  <div class="hero-top"><span class="hero-kicker">翡翠直播间 · 开播前 10 分钟</span><span class="hero-free">免费体检一场</span></div>
   <h1>先体检，<br><em>再开播。</em></h1>
   <p>把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
   <div class="hero-actions">
