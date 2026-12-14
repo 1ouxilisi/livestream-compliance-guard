@@ -47,7 +47,7 @@ def _tag(level: str) -> str:
             f'background:{LEVEL_BG[level]}">{_esc(LEVEL_CN[level])}</span>')
 
 
-def split_script(raw: str) -> list[str]:
+def split_script(raw: str, limit: int | None = MAX_SEGMENTS) -> list[str]:
     """按行 + 中文句末标点切句；避免整段话术被当成一句。"""
     text = (raw or "").replace("\r\n", "\n").replace("\r", "\n").strip()
     if not text:
@@ -71,7 +71,7 @@ def split_script(raw: str) -> list[str]:
                 chunks.extend(x.strip() for x in sub if x.strip())
             else:
                 chunks.append(part)
-    return chunks[:MAX_SEGMENTS]
+    return chunks if limit is None else chunks[:limit]
 
 
 def _default_title(industry: str, platform: str) -> str:
@@ -362,9 +362,11 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
         raise ValueError("请至少粘贴一句直播话术。")
     if len(text) > MAX_CHARS:
         raise ValueError(f"文本过长，最多 {MAX_CHARS} 字。")
-    segments = split_script(text)
-    if not segments:
+    all_segments = split_script(text, limit=None)
+    if not all_segments:
         raise ValueError("没有识别到有效句子。")
+    segments = all_segments[:MAX_SEGMENTS]
+    truncated = len(all_segments) > MAX_SEGMENTS
     rows = _result_rows(segments, industry, platform)
     summary = aggregator.summarize(rows)
     meta = rules_store.meta()
@@ -382,6 +384,12 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     medium = int(summary["risk_distribution"].get("medium", 0))
     low = int(summary["risk_distribution"].get("low", 0))
     clean = int(summary["risk_distribution"].get("clean", 0))
+    truncation_note = ""
+    if truncated:
+        truncation_note = (
+            f'<p class="note" style="color:#b45309"><b>注意：</b>原文共切出 {len(all_segments)} 句，'
+            f'超过单次体检上限 {MAX_SEGMENTS} 句，本报告只覆盖前 {MAX_SEGMENTS} 句；'
+            '剩下的请分两次粘贴。</p>')
     contact = _contact_block()
     contact_btn = (f'<a class="btn" href="#contact" onclick="{CONTACT_ONCLICK}">加微信，帮我跑下一场</a>'
                    if contact else "")
@@ -393,6 +401,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <p class="eyebrow">合规体检报告</p>
 <h1>{_esc(title_text)}</h1>
 <p class="meta">生成时间 {_esc(generated)} · 行业 {_esc(INDUSTRY_LABEL.get(industry, industry))} · 平台 {_esc(PLATFORM_CN.get(platform, platform))} · 规则版本 {_esc(rules_version)} · 共 {summary["segments"]} 句</p>
+{truncation_note}
 <div class="cards">
   <div class="card"><b style="color:{LEVEL_COLOR["high"]}">{high}</b><span>高危</span></div>
   <div class="card"><b style="color:{LEVEL_COLOR["medium"]}">{medium}</b><span>中风险</span></div>

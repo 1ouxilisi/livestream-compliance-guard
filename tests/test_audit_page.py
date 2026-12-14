@@ -88,3 +88,17 @@ def test_report_contact_block_only_when_configured(monkeypatch):
     # 点“加微信”只滚动，不把 #contact 写进地址栏
     assert 'onclick="event.preventDefault()' in html
 
+
+
+def test_over_limit_script_warns_instead_of_silent_truncation():
+    """超过 200 段不能悄悄吞掉后半段，必须在报告顶部说明。"""
+    script = "\n".join(f"这条手镯第{i}条，圈口56，条宽12" for i in range(1, 231))
+    html = build_audit_report(script, industry="jadeite", platform="douyin")
+    assert "超过单次体检上限 200 句" in html
+    assert "本报告只覆盖前 200 句" in html
+    assert "共 200 句" in html
+
+
+def test_normal_script_has_no_truncation_note():
+    html = build_audit_report("这条手镯是糯冰种", industry="jadeite", platform="douyin")
+    assert "超过单次体检上限" not in html
