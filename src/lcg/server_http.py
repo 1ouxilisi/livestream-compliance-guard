@@ -343,7 +343,8 @@ async def not_found(request, exc):  # noqa: ARG001
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>页面不在了 — {BRAND}</title><style>{THEME_CSS}
-.btn{{display:inline-block;background:var(--brand);color:#fff;padding:11px 20px;border-radius:10px;font-weight:600;margin:0 8px 8px 0}}
+.btn{{display:inline-block;background:var(--brand);color:#fff;padding:11px 20px;
+ border-radius:10px;font-weight:600;margin:0 8px 8px 0}}
 .btn.light{{background:#fff;color:var(--brand);border:1px solid var(--line)}}
 </style></head>
 <body><div class="page" style="max-width:640px;margin:14vh auto;padding:0 22px">
