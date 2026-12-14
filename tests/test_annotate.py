@@ -103,3 +103,5 @@ def test_report_has_draft_and_use_buttons():
     assert 'id="applyAll"' in doc
     assert 'class="use"' in doc
     assert "改好的稿" in doc
+    assert 'id="openTp"' in doc
+    assert 'id="tpText"' in doc

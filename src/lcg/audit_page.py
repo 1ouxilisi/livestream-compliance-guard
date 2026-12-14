@@ -204,6 +204,39 @@ DRAFT_JS = r"""<script>
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(fallback);}
     else{fallback();}
   });
+  var tp=document.getElementById('tp'),openTp=document.getElementById('openTp');
+  if(tp&&openTp){
+    var tpText=document.getElementById('tpText'),tpProg=document.getElementById('tpProg');
+    var tpStage=document.getElementById('tpStage'),ti=0;
+    var fs=parseInt(localStorage.getItem('lcg_tp_fs')||'38',10)||38;
+    function lines(){return items.map(function(it){return changed[it.seq]!==undefined?changed[it.seq]:it.text;});}
+    function clampFs(v){return Math.max(22,Math.min(64,v));}
+    function paintTp(){
+      var L=lines();if(!L.length)return;
+      if(ti<0)ti=0;if(ti>L.length-1)ti=L.length-1;
+      tpText.textContent=L[ti];tpText.style.fontSize=fs+'px';
+      tpProg.textContent=(ti+1)+' / '+L.length;
+    }
+    function openTpFn(){ti=0;paintTp();tp.hidden=false;document.documentElement.style.overflow='hidden';}
+    function closeTpFn(){tp.hidden=true;document.documentElement.style.overflow='';}
+    openTp.addEventListener('click',openTpFn);
+    document.getElementById('tpClose').addEventListener('click',closeTpFn);
+    document.getElementById('tpNext').addEventListener('click',function(){ti++;paintTp();});
+    document.getElementById('tpPrev').addEventListener('click',function(){ti--;paintTp();});
+    document.getElementById('tpPlus').addEventListener('click',function(){fs=clampFs(fs+2);localStorage.setItem('lcg_tp_fs',String(fs));paintTp();});
+    document.getElementById('tpMinus').addEventListener('click',function(){fs=clampFs(fs-2);localStorage.setItem('lcg_tp_fs',String(fs));paintTp();});
+    tpStage.addEventListener('click',function(e){
+      var r=tpStage.getBoundingClientRect();
+      if(e.clientX-r.left>r.width/2){ti++;}else{ti--;}
+      paintTp();
+    });
+    document.addEventListener('keydown',function(e){
+      if(tp.hidden)return;
+      if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();ti++;paintTp();}
+      else if(e.key==='ArrowLeft'){e.preventDefault();ti--;paintTp();}
+      else if(e.key==='Escape'){closeTpFn();}
+    });
+  }
   updateStat();
 })();
 </script>"""
@@ -439,7 +472,7 @@ def _review_table(rows: list[dict[str, Any]]) -> str:
 
 
 CSS = THEME_CSS + """
-.page{max-width:900px;margin:28px auto 64px;padding:46px 48px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.page{max-width:1180px;margin:28px auto 64px;padding:46px 48px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
 .eyebrow{display:inline-flex;align-items:center;gap:7px;color:var(--brand);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin:0 0 12px}
 .eyebrow:before{content:"";width:18px;height:2px;background:var(--gold);border-radius:2px}
 h1{font-size:31px;line-height:1.25;margin:0 0 8px;letter-spacing:-.02em}
@@ -515,8 +548,65 @@ textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(15,
 select,input[type=text]{width:100%;padding:10px 12px;border:1px solid #d6dfd9;border-radius:10px;font:14px inherit;background:#fff;color:var(--ink)}
 select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(15,107,87,.10)}
 .error{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:10px;padding:10px 12px}
+
+/* v0.17 桌面双栏：左边粘稿与批注，右边参数与动作 */
+.audit-grid{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:24px;align-items:start;margin-top:16px}
+.audit-main{min-width:0}
+.audit-side{position:sticky;top:84px}
+.side-card{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#f8fbf9,#fff);padding:16px 16px 14px}
+.side-card .row{grid-template-columns:1fr 1fr;gap:11px;margin:0 0 12px}
+.side-card .row .grow{grid-column:1 / -1}
+.side-card .actions{flex-direction:column;margin:4px 0 0}
+.side-card .actions .btn,.side-card .actions button{width:100%}
+.side-hint{font-size:12px;line-height:1.65;color:var(--muted);margin:12px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
+.audit-main textarea{min-height:360px}
+/* 报告页：正文 + 右侧改稿浮层 */
+.report-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
+.report-main{min-width:0}
+.report-side{grid-column:2;grid-row:1;position:sticky;top:78px;align-self:start}
+.report-side h2{margin-top:0}
+.report-side .drafttext{max-height:46vh}
+.report-side .contact{padding:16px}
+.report-side .contact-qr{flex-direction:column;align-items:flex-start;gap:10px}
+.report-side .contact-qr img{width:132px;height:132px}
+
+/* v0.17 提词器：开播时照着念 */
+.tp{position:fixed;inset:0;z-index:99;background:#081713;color:#f2f7f4;display:flex;flex-direction:column;padding:18px 24px 22px}
+.tp[hidden]{display:none}
+.tp-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#9fb8ad}
+.tp-bar b{font-weight:600;letter-spacing:.04em}
+.tp-bar button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:9px;padding:7px 13px;font:600 13px/1.2 inherit;cursor:pointer}
+.tp-stage{flex:1;display:grid;place-items:center;text-align:center;padding:8px 0;cursor:pointer;user-select:none}
+.tp-stage p{font-size:38px;line-height:1.55;font-weight:700;max-width:920px;margin:0;letter-spacing:.01em;word-break:break-word}
+.tp-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tp-foot button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:10px;padding:10px 16px;font:600 13px/1.2 inherit;cursor:pointer;min-width:92px}
+.tp-hint{font-size:11.5px;color:#88a297;line-height:1.5;text-align:center;flex:1}
+.tp-tools{display:flex;gap:8px}
+.tp-tools button{min-width:0;padding:10px 12px}
+@media (max-width:640px){
+ .tp{padding:12px 14px 16px}
+ .tp-stage p{font-size:27px;line-height:1.6}
+ .tp-hint{display:none}
+ .tp-foot{justify-content:space-between}
+}
+
+@media (max-width:980px){
+ .audit-grid{display:block}
+ .audit-side{position:static;margin-top:14px}
+ .side-card .actions{flex-direction:row;flex-wrap:wrap}
+ .side-card .actions .btn,.side-card .actions button{width:auto;flex:1}
+ .audit-main textarea{min-height:240px}
+ #annot{max-height:320px;overflow:auto}
+ .report-grid{display:flex;flex-direction:column;gap:0}
+ .report-side{position:static;order:-1;width:100%}
+ .report-side .drafttext{max-height:430px}
+}
+
 @media (max-width:640px){
  body{font-size:14px}
+ .page > .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .page > .actions .btn,.page > .actions button{width:100%;padding:10px 8px;font-size:13px}
+ .page > .actions > :first-child,.page > .actions > :last-child{grid-column:1 / -1}
  .topbar{position:static}
  .page{margin:12px 10px 40px;padding:24px 18px;border-radius:16px}
  h1{font-size:24px}
@@ -542,7 +632,7 @@ select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shad
 @media print{
  body{font-size:12.5px;background:#fff}
  .page{padding:0;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none}
- .actions,.contact,.annot-wrap,.draftacts,.use{display:none}
+ .actions,.contact,.annot-wrap,.draftacts,.use,.report-side{display:none}
  .card,tr,.fix,.draftbox{break-inside:avoid;box-shadow:none}
 }
 """
@@ -570,21 +660,30 @@ def render_audit_form(error: str = "") -> str:
 <p class="meta">粘贴整场话术（换行或句号都能切句，最多 {MAX_CHARS} 字），直接生成可打印、可转发的合规体检报告。纯规则、本地判定、不上传第三方模型。</p>
 {error_block}
 <form method="post" action="/audit">
-  <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
-  <div class="annot-wrap">
-    <div class="annot-head"><b id="liveCount">粘上就先检查，不用点按钮</b><span id="liveState"></span></div>
-    <div id="annot"><p class="annot-empty">把口播稿粘在这里，自动标出会被限流、下架的句子。</p></div>
-  </div>
-  <div class="row">
-    <label>行业<select name="industry" id="industrySel">{industry_options}</select></label>
-    <label>平台<select name="platform">{platform_options}</select></label>
-    <label class="grow">报告标题<input type="text" name="title" maxlength="60" placeholder="可选，如：XX 翡翠直播间"></label>
-  </div>
-  <div class="actions">
-    <button class="btn" type="submit">生成体检报告</button>
-    <button class="btn light" type="button" onclick="fillSample()">填入示例</button>
-    <a class="btn light" href="/audit?sample=1">看示例报告</a>
-    <a class="btn light" href="/demo">单句试测</a>
+  <div class="audit-grid">
+    <div class="audit-main">
+      <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
+      <div class="annot-wrap">
+        <div class="annot-head"><b id="liveCount">粘上就先检查，不用点按钮</b><span id="liveState"></span></div>
+        <div id="annot"><p class="annot-empty">把口播稿粘在这里，自动标出会被限流、下架的句子。</p></div>
+      </div>
+    </div>
+    <aside class="audit-side">
+      <div class="side-card">
+        <div class="row">
+          <label>行业<select name="industry" id="industrySel">{industry_options}</select></label>
+          <label>平台<select name="platform">{platform_options}</select></label>
+          <label class="grow">报告标题<input type="text" name="title" maxlength="60" placeholder="可选，如：XX 翡翠直播间"></label>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">生成体检报告</button>
+          <button class="btn light" type="button" onclick="fillSample()">填入示例</button>
+          <a class="btn light" href="/audit?sample=1">看示例报告</a>
+          <a class="btn light" href="/demo">单句试测</a>
+        </div>
+        <p class="side-hint">纯规则判定，原文只在本次请求内处理，不落库、不上传第三方。谐音、暗示、语境类风险仍需人工复核。</p>
+      </div>
+    </aside>
   </div>
 </form>
 {contact_html}
@@ -664,6 +763,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
       <button class="btn light sm" id="applyAll" type="button">全部替换</button>
       <button class="btn light sm" id="resetDraft" type="button">还原</button>
       <button class="btn sm" id="copyDraft" type="button">复制改好的稿</button>
+      <button class="btn light sm" id="openTp" type="button">提词器</button>
     </div>
   </div>
   <div class="drafttext" id="draftText">{draft_lines}</div>
@@ -694,13 +794,27 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
   <a class="btn light" href="/demo">单句试测</a>
   {draft_link}
 </div>
-{draft_html}
-<h2>风险分布</h2>{_level_bar(summary)}
-<h2>先改这几句</h2>{_top_fixes(rows, industry, platform)}
-<h2>问题类型</h2>{_category_bars(summary)}
+<div class="report-grid">
+  <aside class="report-side">{draft_html}</aside>
+  <div class="report-main">
+    <h2>风险分布</h2>{_level_bar(summary)}
+    <h2>先改这几句</h2>{_top_fixes(rows, industry, platform)}
+    <h2>问题类型</h2>{_category_bars(summary)}
+  </div>
+</div>
 <h2>全部待整改</h2>{_review_table(rows)}
 {contact}
 <footer>本报告由{_esc(BRAND)} {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围；原文只在本次请求内处理，不写入数据库、不上传第三方模型。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
+</div>
+<div class="tp" id="tp" hidden>
+  <div class="tp-bar"><b>提词器 · 开播照着念</b><span id="tpProg">1 / 1</span><button type="button" id="tpClose">退出</button></div>
+  <div class="tp-stage" id="tpStage"><p id="tpText"></p></div>
+  <div class="tp-foot">
+    <button type="button" id="tpPrev">上一句</button>
+    <span class="tp-hint">点右半屏下一句，点左半屏上一句</span>
+    <div class="tp-tools"><button type="button" id="tpMinus">A−</button><button type="button" id="tpPlus">A+</button></div>
+    <button type="button" id="tpNext">下一句</button>
+  </div>
 </div>
 {COPY_JS}
 {DRAFT_JS}

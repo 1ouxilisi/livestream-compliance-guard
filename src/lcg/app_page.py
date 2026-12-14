@@ -14,7 +14,7 @@ from .brand import BRAND
 from .theme import HEAD_EXTRA, THEME_CSS, _icon, bottom_nav, topbar
 
 APP_CSS = """
-.app{max-width:820px;margin:0 auto;padding:18px 20px 8px}
+.app{max-width:1120px;margin:0 auto;padding:18px 20px 8px}
 .hero-app{position:relative;overflow:hidden;background:linear-gradient(145deg,#0f6b57 0%,#0a463a 66%,#083a30 100%);color:#fff;border-radius:26px;padding:30px 30px 26px;box-shadow:0 22px 48px rgba(11,79,65,.24)}
 .hero-app:after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.14),transparent 68%);pointer-events:none}
 .hero-app:before{content:"";position:absolute;right:58px;bottom:-96px;width:220px;height:220px;border-radius:50%;border:1px solid rgba(246,223,180,.24);pointer-events:none}
@@ -62,6 +62,28 @@ APP_CSS = """
 .contact-home img{width:112px;height:112px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px}
 .contact-home h3{font-size:16px;margin:0 0 4px}.contact-home p{font-size:12.5px;line-height:1.6;color:var(--muted);margin:0}
 .home-foot{color:var(--muted);font-size:11.5px;line-height:1.8;margin:24px 2px 0;padding-top:14px;border-top:1px solid var(--line)}
+
+/* 桌面端：左文案 + 右报告预览，不再是手机页放大 */
+.hero-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+.hero-copy{min-width:0}
+.hero-demo{background:#fff;border-radius:18px;padding:18px 18px 15px;color:var(--ink);box-shadow:0 22px 44px rgba(0,0,0,.20);transform:rotate(-.6deg)}
+.hd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #e6eee9}
+.hd-head b{font-size:13px;color:var(--brand-deep);letter-spacing:.02em}
+.hd-head span{font-size:11px;color:var(--muted)}
+.hd-line{display:flex;align-items:flex-start;gap:8px;margin:13px 0 5px;font-size:13.5px;line-height:1.6}
+.hd-tag{flex:none;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:700;line-height:1.7}
+.hd-tag.high{background:#fee2e2;color:#b91c1c}
+.hd-tag.medium{background:#ffedd5;color:#c2410c}
+.hd-say{background:#f0fdf4;border-left:2px solid #15803d;border-radius:0 7px 7px 0;padding:7px 10px;font-size:12.5px;line-height:1.65;color:#14532d;margin:0 0 4px}
+.hd-foot{margin-top:12px;padding-top:10px;border-top:1px solid #e6eee9;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.hd-foot:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--brand)}
+@media (max-width:979px){.hero-grid{display:block}.hero-demo{display:none}}
+@media (min-width:980px){
+ .quick-grid{grid-template-columns:repeat(4,1fr)}
+ .hero-app h1{font-size:52px}
+ .hero-app p{font-size:15.5px}
+}
+
 @media (max-width:720px){
  .app{padding:12px 12px 6px}
  .hero-app{border-radius:22px;padding:24px 20px 22px}
@@ -101,14 +123,26 @@ def render_app_html() -> str:
 {topbar("home", contact=contact_link)}
 <div class="app">
  <section class="hero-app">
-  <div class="hero-top"><span class="hero-kicker">翡翠直播间 · 开播前 10 分钟</span><span class="hero-free">免费体检一场</span></div>
-  <h1>先体检，<br><em>再开播。</em></h1>
-  <p>把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
-  <div class="hero-actions">
-   <a class="primary" href="/audit">开始整场体检</a>
-   <a class="ghost" href="/audit?sample=1">先看示例报告</a>
+  <div class="hero-grid">
+   <div class="hero-copy">
+    <div class="hero-top"><span class="hero-kicker">翡翠直播间 · 开播前 10 分钟</span><span class="hero-free">免费体检一场</span></div>
+    <h1>先体检，<br><em>再开播。</em></h1>
+    <p>把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
+    <div class="hero-actions">
+     <a class="primary" href="/audit">开始整场体检</a>
+     <a class="ghost" href="/audit?sample=1">先看示例报告</a>
+    </div>
+    <div class="hero-tags"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span></div>
+   </div>
+   <div class="hero-demo" aria-hidden="true">
+    <div class="hd-head"><b>话术体检报告</b><span>16 句 · 3 高危</span></div>
+    <div class="hd-line"><b class="hd-tag high">高危</b><span>全网最低价，最后一天</span></div>
+    <div class="hd-say">改成：这件今天 999 元，价格就这一个，成色以证书和实拍为准。</div>
+    <div class="hd-line"><b class="hd-tag medium">中风险</b><span>原价 999，今天只要 99</span></div>
+    <div class="hd-say">改成：价格就是链接里这个数，没有别的标价。</div>
+    <div class="hd-foot">改好的稿一键复制，开播直接念</div>
+   </div>
   </div>
-  <div class="hero-tags"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span></div>
  </section>
 
  <div class="proof">
