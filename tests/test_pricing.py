@@ -66,17 +66,21 @@ def test_contact_block_is_optional():
     html = render_pricing_html()
     assert 'id="contact"' not in html
     assert "加微信咨询" not in html
+    assert "加微信发付款截图" not in html
 
 
 def test_contact_block_shows_wechat_and_qr(monkeypatch):
     monkeypatch.setenv("LCG_CONTACT_WECHAT", "lcg_shangjia")
     monkeypatch.setenv("LCG_CONTACT_QR", "https://example.com/contact.png")
+    monkeypatch.setenv("LCG_WECHAT_QR", "https://example.com/pay.png")
     html = render_pricing_html()
     assert 'id="contact"' in html
     assert "加微信咨询" in html
+    assert "加微信发付款截图" in html
     assert "lcg_shangjia" in html
     assert "https://example.com/contact.png" in html
     assert "微信咨询二维码" in html
-    # 客服码不能和收款码混用
-    assert "扫码付款" not in html
+    # 客服码与收款码是两个独立入口，不能互相替代
+    assert "扫码付款" in html
+    assert "https://example.com/pay.png" in html
 

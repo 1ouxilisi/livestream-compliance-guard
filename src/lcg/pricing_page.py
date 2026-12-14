@@ -119,6 +119,10 @@ def render_pricing_html() -> str:
     contact_btn = ('<a class="mini muted" href="#contact">加微信咨询</a>'
                    if contact_html else "")
     contact_step = "或加微信咨询" if contact_html else "或提交订单信息"
+    pay_action = ("把付款截图发到微信（备注“体检”），或点下方按钮提交订单信息"
+                  if contact_html else "点下方按钮提交订单信息")
+    pay_contact_btn = ('<a class="mini muted" href="#contact">加微信发付款截图</a>'
+                       if contact_html else "")
     issue_url = _GITHUB + "/issues/new?template=api_key_request.md&title=直播合规体检订单"
     cards = []
     for plan in PLANS.values():
@@ -126,7 +130,7 @@ def render_pricing_html() -> str:
         cards.append(f"""
         <article class="card">
           <div class="badge">{html.escape(copy["badge"])}</div>
-          <h2>{html.escape(copy["name"])} <span class="en">{html.escape(plan.label)}</span></h2>
+          <h2>{html.escape(copy["name"])}</h2>
           <p class="price">{copy["price"]}<span>{copy["unit"]}</span></p>
           <p class="quota">{html.escape(copy["quota"])}</p>
           <p class="desc">{html.escape(copy["desc"])}</p>
@@ -135,7 +139,7 @@ def render_pricing_html() -> str:
     cards.append(f"""
         <article class="card">
           <div class="badge">机构 / 私有化</div>
-          <h2>团队方案 <span class="en">Team</span></h2>
+          <h2>团队方案</h2>
           <p class="price">询价<span>/ 项目</span></p>
           <p class="quota">独立部署 · 定制规则 · SLA</p>
           <p class="desc">适合机构、服务商、直播中控：专属规则包、批量报告、对接现有系统。</p>
@@ -157,9 +161,10 @@ def render_pricing_html() -> str:
  <ol>
   <li>按套餐金额付款：单场体检 <b>¥99</b>；多店铺包 <b>¥699</b>。</li>
   <li>备注写清楚：<b>套餐名 + 你的邮箱</b>，例如“单场体检 abc@qq.com”。</li>
-  <li>把付款截图发到微信（备注“体检”），或点下方按钮提交订单信息；24 小时内人工发 Key。</li>
+  <li>{pay_action}；24 小时内人工发 Key。</li>
  </ol>
  <a class="mini" href="{issue_url}" rel="noopener">提交付款截图和邮箱</a>
+ {pay_contact_btn}
  {pay_note}
 </div>"""
     elif pay_note:
@@ -216,7 +221,7 @@ def render_pricing_html() -> str:
  <a class="mini muted" href="/audit?sample=1">先看示例报告</a>
  {contact_btn}
 </div>
-<div class="lead"><b>先看报告，觉得准再付费。</b> 免费体检一场，不用留手机号；觉得准，再按场付费。纯规则检测，不上传原文，不用 LLM Key，单次 P95 约 10ms。</div>
+<div class="lead"><b>先看报告，觉得准再付费。</b> 免费体检一场，不用留手机号；纯规则检测，不上传原文，不存稿。</div>
 <div class="grid">{''.join(cards)}</div>{qr_block}
 <div class="steps">
  <h2>不会用 API？只看报告也行</h2>
