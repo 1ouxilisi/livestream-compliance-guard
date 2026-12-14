@@ -261,7 +261,7 @@ SHARE_JS = r"""<script>
     for(var i=0;i<text.length;i++){
       var ch=text.charAt(i);
       if(ch==='\n'){lines.push(cur);cur='';continue;}
-      if(cur&&ctx.measureText(cur+ch).width>maxW){lines.push(cur);cur=ch;}
+      if(cur&&ctx.measureText(cur+ch).width>maxW&&'。，、；：！？）》”'.indexOf(ch)<0){lines.push(cur);cur=ch;}
       else{cur+=ch;}
     }
     if(cur||!lines.length)lines.push(cur);

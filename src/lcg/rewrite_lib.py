@@ -46,8 +46,8 @@ _BUCKET_OF = {
 
 # 桶的优先级：越靠前越先给（结构性问题优先于措辞问题）
 _BUCKET_ORDER = [
-    "offsite", "engagement", "appreciation", "scarcity",
-    "superstition", "comparison", "guarantee", "absolute", "terminology",
+    "offsite", "engagement", "appreciation", "absolute", "scarcity",
+    "comparison", "guarantee", "superstition", "terminology",
 ]
 
 _BUCKET_LABEL = {

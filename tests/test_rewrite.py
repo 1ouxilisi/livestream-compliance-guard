@@ -116,3 +116,12 @@ def test_options_have_no_broken_brace_placeholders():
         detected = engine.detect(sentence, "jadeite", "douyin")
         for option in rewrite_lib.rewrite_options(sentence, detected["hits"]):
             assert not re.search(r"\{[a-z]\}", option["text"]), option["text"]
+
+
+def test_absolute_claim_prioritised_over_scarcity():
+    """同一句里既有绝对化又有虚构紧迫，先给去绝对化的说法。"""
+    res = engine.suggest_rewrite("全网最低价，最后一天", "jadeite", "douyin")
+    opts = res["options"]
+    assert opts, "应给出可照念的改写"
+    assert opts[0]["bucket"] == "绝对化 / 品级噱头"
+    assert "最低" not in opts[0]["text"]
