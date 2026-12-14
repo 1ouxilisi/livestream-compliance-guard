@@ -77,6 +77,24 @@ def _qr(label: str, url: str) -> str:
             f'<p>{html.escape(label)}</p></div>')
 
 
+def _contact_block(wechat: str, qr: str) -> str:
+    """商家咨询入口；与收款码分开，避免扫错。"""
+    if not wechat and not qr:
+        return ""
+    qr_html = ""
+    if qr:
+        qr_html = (f'<div class="qr"><img src="{html.escape(qr, quote=True)}" '
+                   f'alt="微信咨询二维码" loading="lazy"><p>扫码加微信</p></div>')
+    wechat_html = (f'<p class="contact-wechat">微信：<b>{html.escape(wechat)}</b></p>'
+                   if wechat else "")
+    return f'''<div class="steps contact" id="contact">
+ <h2>加微信，先跑一场</h2>
+ <p class="desc">前 3 场免费，只要真实反馈。把直播间或口播稿发我，我帮你出一份逐句报告。</p>
+ <div class="qrs">{qr_html}</div>
+ {wechat_html}
+</div>'''
+
+
 def _action(plan, paypal: str, alipay: str, wechat: str, issue_url: str) -> str:
     """按支付配置给出一个主按钮；没有支付配置时退回人工开通。"""
     copy = _PLAN_COPY[plan.id]
@@ -95,6 +113,12 @@ def render_pricing_html() -> str:
     paypal = (os.environ.get("LCG_PAYPAL_LINK") or "").strip()
     alipay = (os.environ.get("LCG_ALIPAY_QR") or "").strip()
     wechat = (os.environ.get("LCG_WECHAT_QR") or "").strip()
+    contact_wechat = (os.environ.get("LCG_CONTACT_WECHAT") or "").strip()
+    contact_qr = (os.environ.get("LCG_CONTACT_QR") or "").strip()
+    contact_html = _contact_block(contact_wechat, contact_qr)
+    contact_btn = ('<a class="mini muted" href="#contact">加微信咨询</a>'
+                   if contact_html else "")
+    contact_step = "或加微信咨询" if contact_html else "或提交订单信息"
     issue_url = _GITHUB + "/issues/new?template=api_key_request.md&title=直播合规体检订单"
     cards = []
     for plan in PLANS.values():
@@ -149,7 +173,9 @@ def render_pricing_html() -> str:
  body{{margin:0;background:#0e1116;color:#e6edf3;font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}}
  .wrap{{max-width:960px;margin:0 auto;padding:44px 22px}}
  h1{{font-size:32px;margin:0 0 10px;letter-spacing:.5px}}
- .sub{{color:#9aa4b2;margin:0 0 28px;max-width:760px}}
+ .sub{{color:#9aa4b2;margin:0 0 20px;max-width:760px}}
+ .hero-actions{{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}}
+ .hero-actions .mini{{margin-top:0}}
  .lead{{background:#161b22;border:1px solid #262d38;border-radius:14px;padding:18px 20px;margin:0 0 26px;color:#c9d1d9}}
  .lead b{{color:#7ee787}}
  .grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}}
@@ -168,15 +194,29 @@ def render_pricing_html() -> str:
  .qr p{{margin:8px 0 0;color:#9aa4b2;font-size:14px}}
  .note{{color:#d29922;font-size:14px;margin:12px 0 0}}
  .steps ol{{margin:10px 0 0 20px;color:#c9d1d9}} .steps li{{margin:6px 0}}
+ .contact-wechat{{color:#c9d1d9;font-size:15px;margin:12px 0 0}}
  details{{margin-top:26px;padding:18px 22px;background:#161b22;border:1px solid #262d38;border-radius:14px}}
  summary{{cursor:pointer;color:#58a6ff;font-weight:600}}
  code{{background:#21262d;padding:2px 6px;border-radius:5px;font-size:13px}}
  footer{{margin-top:30px;color:#6e7681;font-size:13px}}
  a{{color:#58a6ff}}
+ @media (max-width:640px){{
+  .wrap{{padding:32px 16px}}
+  h1{{font-size:26px}}
+  .hero-actions{{flex-direction:column}}
+  .hero-actions .mini{{width:100%;text-align:center}}
+  .qrs{{gap:16px}}
+  .qr img{{width:160px;height:160px}}
+ }}
 </style></head><body><div class="wrap">
 <h1>直播合规体检</h1>
 <p class="sub">开播前 10 分钟，把整场口播稿粘进来，标出会被平台限流、下架的句子，并给出能直接改的说法。</p>
-<div class="lead"><b>先看报告，再买 Key。</b> 免费体检一场，不用留手机号；觉得准，再按场付费。纯规则检测，不上传原文，不用 LLM Key，单次 P95 约 10ms。</div>
+<div class="hero-actions">
+ <a class="mini" href="/audit">免费体检一场</a>
+ <a class="mini muted" href="/audit?sample=1">先看示例报告</a>
+ {contact_btn}
+</div>
+<div class="lead"><b>先看报告，觉得准再付费。</b> 免费体检一场，不用留手机号；觉得准，再按场付费。纯规则检测，不上传原文，不用 LLM Key，单次 P95 约 10ms。</div>
 <div class="grid">{''.join(cards)}</div>{qr_block}
 <div class="steps">
  <h2>不会用 API？只看报告也行</h2>
@@ -190,14 +230,16 @@ def render_pricing_html() -> str:
  <p class="desc">免费试用：100 次 API 调用，人工发 Key；付费后按 Key 计次，额度不按月清零。</p>
 </details>
 <div class="steps">
- <h2>怎么拿到 Key</h2>
+ <h2>怎么用</h2>
  <ol>
-  <li>选套餐：单场体检 ¥99，多店铺包 ¥699；先免费体检的先跑报告。</li>
-  <li>按套餐金额付款，备注“套餐名 + 邮箱”；把截图发到微信，或提交订单信息。</li>
-  <li>24 小时内人工发 Key；不会接 API 的，直接把报告发给你要用的直播间。</li>
+  <li>先点“免费体检一场”，把最近一场口播稿粘进去。</li>
+  <li>看报告：哪句高危、依据是什么、怎么改；觉得准再付费。</li>
+  <li>单场 ¥99 / 多店铺 ¥699；付款备注“套餐名 + 邮箱”，{contact_step}。</li>
+  <li>需要 API 的，24 小时内人工发 Key；只看报告的，直接拿报告。</li>
  </ol>
  <p class="desc">开发者通道：<a href="{_GITHUB}" rel="noopener">源码与文档</a> · <a href="/demo" rel="noopener">在线试测</a></p>
 </div>
+{contact_html}
 <footer>结果只是风险提示，不构成法律意见；不承诺“包过审”。Key 是密钥，不要写进前端或提交到仓库。</footer>
 </div></body></html>"""
 

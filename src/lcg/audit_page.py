@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import os
 import re
 from typing import Any
 
@@ -103,6 +104,26 @@ def _rewrite(text: str, industry: str, platform: str) -> tuple[str, bool]:
         return rewritten, has_mapping
     except Exception:
         return "", False
+
+
+def _contact_block() -> str:
+    """客服入口：只有配置了微信号/二维码才出现，避免线上出现空按钮。"""
+    wechat = (os.environ.get("LCG_CONTACT_WECHAT") or "").strip()
+    qr = (os.environ.get("LCG_CONTACT_QR") or "").strip()
+    if not wechat and not qr:
+        return ""
+    qr_html = ""
+    if qr:
+        qr_html = (
+            f'<div class="contact-qr"><img src="{_esc(qr)}" alt="微信咨询二维码" loading="lazy">'
+            '<p>扫码加微信</p></div>'
+        )
+    wechat_html = f'<p class="contact-wechat">微信：<b>{_esc(wechat)}</b></p>' if wechat else ""
+    return f'''<div class="contact" id="contact">
+<h2>下一场，我帮你跑</h2>
+<p>前 3 场免费，只要真实反馈。把直播间或口播稿发我，我帮你出一份逐句报告。</p>
+{qr_html}{wechat_html}
+</div>'''
 
 
 def _level_bar(summary: dict[str, Any]) -> str:
@@ -216,12 +237,36 @@ h1{font-size:28px;margin:0 0 6px}h2{font-size:18px;margin:34px 0 12px;padding-bo
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
 th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--muted);width:34px}
 .tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.contact{margin:28px 0 0;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.contact h2{margin:0 0 6px;border:0;padding:0}
+.contact p{margin:6px 0}
+.contact-qr{display:flex;align-items:center;gap:16px;margin-top:12px}
+.contact-qr img{width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px}
+.contact-qr p{margin:0;color:var(--muted);font-size:13px}
+.contact-wechat{font-size:14px}
 .note{color:var(--muted);font-size:12.5px;margin-top:8px}
 .actions{margin:20px 0;display:flex;gap:10px;flex-wrap:wrap}
 .btn{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;border:0;border-radius:8px;padding:9px 14px;font:600 14px/1.2 inherit;cursor:pointer}
 .btn.alt{background:#21262d}.btn.light{background:#e5e7eb;color:#111827}
 footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
-@media print{body{font-size:12.5px}.page{padding:0;max-width:none}.actions{display:none}.card,tr,.fix{break-inside:avoid}}
+@media (max-width:640px){
+ body{font-size:14px}
+ .page{padding:24px 14px}
+ h1{font-size:22px}
+ h2{font-size:16px;margin-top:24px}
+ .cards{gap:8px}
+ .card{min-width:calc(50% - 4px);padding:10px 12px}
+ .card b{font-size:22px}
+ .actions{flex-direction:column}
+ .actions .btn,.actions button{width:100%;text-align:center}
+ table{display:block;overflow-x:auto;white-space:nowrap}
+ th,td{padding:7px 9px}
+ .quote{font-size:13px}
+ .contact{padding:14px 14px}
+ .contact-qr{flex-direction:column;align-items:flex-start}
+ .contact-qr img{width:160px;height:160px}
+}
+@media print{body{font-size:12.5px}.page{padding:0;max-width:none}.actions,.contact{display:none}.card,tr,.fix{break-inside:avoid}}
 """
 
 
@@ -257,11 +302,12 @@ label{{font-size:13px;color:var(--muted)}}select{{margin-left:6px;padding:8px 10
   <div class="actions">
     <button class="btn" type="submit">生成体检报告</button>
     <button class="btn light" type="button" onclick="fillSample()">填入示例</button>
-    <a class="btn alt" href="/pricing">看 API 定价</a>
-    <a class="btn light" href="/demo">单句试测</a>
     <a class="btn light" href="/audit?sample=1">看示例报告</a>
+    <a class="btn light" href="/demo">单句试测</a>
+    <a class="btn light" href="/pricing">API 接入</a>
   </div>
 </form>
+{_contact_block()}
 <p class="note">边界：规则命中是风险提示，不是违规判定，也不构成法律意见；谐音、暗示、语境类风险需人工复核。报告不上传第三方，不保存。</p>
 <script>
 function fillSample(){{
@@ -297,6 +343,9 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     medium = int(summary["risk_distribution"].get("medium", 0))
     low = int(summary["risk_distribution"].get("low", 0))
     clean = int(summary["risk_distribution"].get("clean", 0))
+    contact = _contact_block()
+    contact_btn = ('<a class="btn" href="#contact">加微信，帮我跑下一场</a>'
+                   if contact else "")
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_esc(title_text)}</title><style>{CSS}</style></head><body><div class="page">
@@ -310,13 +359,15 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 </div>
 <p><b>整体结论：</b>{_esc(conclusion)}</p>
 <div class="actions">
-  <button class="btn" onclick="window.print()">打印 / 另存 PDF</button>
+  {contact_btn}
+  <button class="btn light" onclick="window.print()">打印 / 另存 PDF</button>
   <a class="btn alt" href="/audit">再测一份</a>
-  <a class="btn light" href="/pricing">要自动拦截 → 看 API 定价</a>
+  <a class="btn light" href="/demo">单句试测</a>
 </div>
 <h2>风险分布</h2>{_level_bar(summary)}
 <h2>先改这几句</h2>{_top_fixes(rows, industry, platform)}
 <h2>问题类型</h2>{_category_bars(summary)}
 <h2>全部待整改</h2>{_review_table(rows)}
-<footer>本报告由 livestream-compliance-guard {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。</footer>
+{contact}
+<footer>本报告由 livestream-compliance-guard {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
 </div></body></html>'''

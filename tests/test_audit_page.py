@@ -54,3 +54,26 @@ def test_report_lists_all_hit_suggestions_for_a_sentence():
 def test_empty_text_raises():
     with pytest.raises(ValueError):
         build_audit_report("   ")
+
+
+def test_report_has_mobile_layout_and_no_api_button_by_default():
+    html = build_audit_report("全网最低价，最后一天", industry="general", platform="douyin")
+    assert "@media (max-width:640px)" in html
+    assert "overflow-x:auto" in html
+    assert "看 API 定价" not in html
+    assert "加微信，帮我跑下一场" not in html
+
+
+def test_report_contact_block_only_when_configured(monkeypatch):
+    script = "全网最低价，最后一天"
+    assert "加微信，帮我跑下一场" not in build_audit_report(script)
+
+    monkeypatch.setenv("LCG_CONTACT_WECHAT", "lcg_shangjia")
+    monkeypatch.setenv("LCG_CONTACT_QR", "https://example.com/contact.png")
+    html = build_audit_report(script)
+    assert "加微信，帮我跑下一场" in html
+    assert 'id="contact"' in html
+    assert "lcg_shangjia" in html
+    assert "https://example.com/contact.png" in html
+    assert "扫码加微信" in html
+

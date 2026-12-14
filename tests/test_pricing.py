@@ -55,6 +55,28 @@ def test_page_is_chinese_merchant_first():
     html = render_pricing_html()
     assert 'lang="zh-CN"' in html
     assert "直播合规体检" in html
-    assert "先看报告，再买 Key" in html
+    assert "先看报告，觉得准再付费" in html
+    assert "免费体检一场" in html
+    assert "先看示例报告" in html
     assert "不会用 API？只看报告也行" in html
     assert "https://1ouxilisi.github.io" not in html
+
+
+def test_contact_block_is_optional():
+    html = render_pricing_html()
+    assert 'id="contact"' not in html
+    assert "加微信咨询" not in html
+
+
+def test_contact_block_shows_wechat_and_qr(monkeypatch):
+    monkeypatch.setenv("LCG_CONTACT_WECHAT", "lcg_shangjia")
+    monkeypatch.setenv("LCG_CONTACT_QR", "https://example.com/contact.png")
+    html = render_pricing_html()
+    assert 'id="contact"' in html
+    assert "加微信咨询" in html
+    assert "lcg_shangjia" in html
+    assert "https://example.com/contact.png" in html
+    assert "微信咨询二维码" in html
+    # 客服码不能和收款码混用
+    assert "扫码付款" not in html
+
