@@ -382,6 +382,8 @@ SHARE_JS = r"""<script>
     var day=(d.date||'').slice(0,10).replace(/-/g,'');
     dl.download='开播前_体检报告_'+day+'.png';
     modal.hidden=false;
+    var hint=document.getElementById('cardHint');
+    if(hint)hint.textContent='已生成 '+c.width+'×'+c.height+' 长图 · 手机可长按保存，再发微信。';
     btn.disabled=false;btn.textContent='存长图';
   }
   btn.addEventListener('click',function(){
@@ -999,7 +1001,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
   <div class="cm-box">
     <img id="cardImg" alt="话术体检报告长图">
     <div class="cm-acts"><a class="btn" id="cardDl" download="开播前_体检报告.png">下载图片</a><button class="btn light" type="button" id="cardClose">关闭</button></div>
-    <p class="cm-hint">手机上下载不了，就长按图片保存到相册，再发微信。</p>
+    <p class="cm-hint" id="cardHint">手机上下载不了，就长按图片保存到相册，再发微信。</p>
   </div>
 </div>
 <div class="tp" id="tp" hidden>

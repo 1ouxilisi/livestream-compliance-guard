@@ -23,9 +23,9 @@ _PLAN_COPY = {
         "badge": "先看效果",
         "price": "¥0",
         "unit": "/ 首场",
-        "quota": "1 场体检 · 100 次 API 试用",
-        "desc": "把最近一场口播稿粘进来，先看报告准不准。不用留手机号，不用装软件。",
-        "action": "免费体检一场",
+        "quota": "3 场体检 · 每场 300 句以内",
+        "desc": "把最近一场口播稿粘进来，先看报告准不准。前 3 场免费，不用留手机号，不用装软件。",
+        "action": "先跑第一场",
         "href": "/audit",
     },
     "starter": {
@@ -33,8 +33,8 @@ _PLAN_COPY = {
         "badge": "最常买",
         "price": "¥99",
         "unit": "/ 场",
-        "quota": "整场逐句体检 · 1 次复检 · 30 天 API Key（1,000 次）",
-        "desc": "适合一个直播间：开播前把稿子跑一遍，标出会被限流、下架的句子，并给出可直接改的说法。",
+        "quota": "1 个直播间 · 整场逐句报告 · 30 天内复检 2 次 · 可存长图 / 打印",
+        "desc": "适合一个直播间：开播前把稿子跑一遍，标出会被限流、下架的句子，给出能直接念的改法，并出一张可发群的长图。",
         "action": "扫码付 ¥99",
         "href": "#pay",
     },
@@ -43,8 +43,8 @@ _PLAN_COPY = {
         "badge": "服务商 / 代运营",
         "price": "¥699",
         "unit": "/ 月",
-        "quota": "10,000 次 API 调用 · 批量跑稿",
-        "desc": "适合同时服务多个直播间、每天要跑大量口播稿的团队。",
+        "quota": "最多 10 个直播间 · 每月 30 场 · 批量出报告",
+        "desc": "适合代运营、档口和同时管多个直播间的团队：统一规则口径，报告可直接交给主播照念。",
         "action": "扫码付 ¥699",
         "href": "#pay",
     },
@@ -159,14 +159,14 @@ def render_pricing_html() -> str:
     if alipay or wechat:
         qr_block = f"""
 <div class="steps" id="pay">
- <h2>扫码付款</h2>
- <div class="qrs">{_qr("支付宝", alipay)}{_qr("微信支付", wechat)}</div>
+ <h2>扫码加微信，转账开通</h2>
+ <div class="qrs">{_qr("支付宝", alipay)}{_qr("微信扫码加我", wechat)}</div>
  <ol>
-  <li>按套餐金额付款：单场体检 <b>¥99</b>；多店铺包 <b>¥699</b>。</li>
-  <li>备注写清楚：<b>套餐名 + 你的邮箱</b>，例如“单场体检 abc@qq.com”。</li>
-  <li>{pay_action}；24 小时内人工发 Key。</li>
+  <li>扫码加微信，按套餐转账：单场体检 <b>¥99</b>；多店铺包 <b>¥699</b>。</li>
+  <li>备注写清楚：<b>套餐名 + 你的微信号</b>，例如“单场体检 微信号abc”。</li>
+  <li>{pay_action}；24 小时内出报告 / 开通，直接发你微信。</li>
  </ol>
- <a class="mini" href="{issue_url}" rel="noopener">提交付款截图和邮箱</a>
+ <a class="mini" href="{issue_url}" rel="noopener">提交付款截图</a>
  {pay_contact_btn}
  {pay_note}
 </div>"""
@@ -295,7 +295,7 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
   <h1>开播前，<br><em>先给话术做个体检</em></h1>
   <p class="sub">把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
   <div class="hero-actions">
-   <a class="mini" href="/audit">免费体检一场</a>
+   <a class="mini" href="/audit">先免费跑三场</a>
    <a class="mini muted" href="/audit?sample=1">先看示例报告</a>
    {contact_btn}
   </div>
@@ -310,9 +310,9 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
   <a class="preview-link" href="/audit?sample=1">看完整示例报告 <span>→</span></a>
  </div>
 </section>
-<div class="principle"><b>先看报告，觉得准再付费。</b><span>免费体检一场，不用留手机号；纯规则检测，不上传原文，不存稿。</span></div>
+<div class="principle"><b>先看报告，觉得准再付费。</b><span>前 3 场免费，不用留手机号；纯规则检测，不上传原文，不存稿。</span></div>
 <section class="section" id="plans">
- <div class="section-head"><p class="eyebrow">价格</p><h2>先免费跑一场，觉得准再买</h2><p class="section-sub">单场 ¥99，多店铺 ¥699；不自动续费，付款后人工开通。</p></div>
+ <div class="section-head"><p class="eyebrow">价格</p><h2>先免费跑三场，觉得准再买</h2><p class="section-sub">单场 ¥99，多店铺 ¥699 / 月；不自动续费，付款后人工开通。</p></div>
  <div class="grid">{''.join(cards)}</div>
 </section>
 <section class="section">
@@ -324,7 +324,7 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
  </div>
 </section>
 <div class="report-cta">
- <div><p class="eyebrow">只看报告</p><h2>不会用 API？只看报告也行</h2><p>把稿子粘进体检页，直接生成可打印、可转发的 HTML 报告；每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p></div>
+ <div><p class="eyebrow">只看报告</p><h2>不接系统，也能直接用</h2><p>把稿子粘进体检页，生成逐句报告；可打印、可转发，还能存成一张 1080px 长图直接发群。每一步都写清楚“哪句有风险、依据是什么、怎么改”。</p></div>
  <div class="report-cta-actions"><a class="mini" href="/audit">免费生成体检报告</a><a class="mini muted" href="/audit?sample=1">先看一份示例</a></div>
 </div>
 <section class="section">
@@ -338,7 +338,7 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
 </section>
 {duo_html}
 <details>
- <summary>给开发者：API / MCP 怎么接</summary>
+ <summary>给技术团队：API / MCP 怎么接（商家可跳过）</summary>
  <p class="desc">API 基址：<code>{_public_base()}</code> · <code>POST /v1/compliance/check</code> · Bearer Key。MCP 端点：<code>/mcp</code>，6 个工具，可直接接 Claude / Cursor / 自建 Agent。</p>
  <p class="desc">免费试用：100 次 API 调用，人工发 Key；付费后按 Key 计次，额度不按月清零。开发者通道：<a href="{_GITHUB}" rel="noopener">源码与文档</a> · <a href="/demo" rel="noopener">在线试测</a>。</p>
 </details>

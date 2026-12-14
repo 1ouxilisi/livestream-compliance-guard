@@ -125,14 +125,14 @@ def render_app_html() -> str:
  <section class="hero-app">
   <div class="hero-grid">
    <div class="hero-copy">
-    <div class="hero-top"><span class="hero-kicker">翡翠直播间 · 开播前 10 分钟</span><span class="hero-free">免费体检一场</span></div>
+    <div class="hero-top"><span class="hero-kicker">翡翠直播间 · 开播前 10 分钟</span><span class="hero-free">前 3 场免费</span></div>
     <h1>先体检，<br><em>再开播。</em></h1>
     <p>把整场口播稿粘进来，逐句标出会被限流、下架的句子，并给出能直接改的说法。先看报告，觉得准再付费。</p>
     <div class="hero-actions">
      <a class="primary" href="/audit">开始整场体检</a>
      <a class="ghost" href="/audit?sample=1">先看示例报告</a>
     </div>
-    <div class="hero-tags"><span>不用留手机号</span><span>不上传原文</span><span>不存稿</span></div>
+    <div class="hero-tags"><span>前 3 场免费</span><span>不上传原文</span><span>不存稿</span><span>报告可存长图</span></div>
    </div>
    <div class="hero-demo" aria-hidden="true">
     <div class="hd-head"><b>话术体检报告</b><span>16 句 · 3 高危</span></div>
@@ -168,7 +168,7 @@ def render_app_html() -> str:
  <div class="section-title"><h2>三步，从稿子到报告</h2><span>不用装软件</span></div>
  <div class="how">
   <div class="how-step"><span>01</span><b>粘稿</b><p>把最近一场口播稿整段粘进来。</p></div>
-  <div class="how-step"><span>02</span><b>看报告</b><p>哪句高危、依据、怎么改，逐句写清楚。</p></div>
+  <div class="how-step"><span>02</span><b>看报告</b><p>哪句高危、依据、怎么改，逐句写清楚；可存长图发群。</p></div>
   <div class="how-step"><span>03</span><b>决定要不要买</b><p>觉得准再付费；前 3 场免费。</p></div>
  </div>
 
