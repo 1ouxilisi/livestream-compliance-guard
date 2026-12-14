@@ -53,6 +53,13 @@ def test_all_planted_sentences_get_speakable_options():
             assert "建议删除" not in option["text"]
 
 
+def test_each_planted_sentence_gets_two_choices():
+    """测试 A 的及格线：12 句埋点都要有改法，且尽量给两种说法可选。"""
+    for sentence in PLANTED:
+        detected = engine.detect(sentence, "jadeite", "douyin")
+        assert len(rewrite_lib.rewrite_options(sentence, detected["hits"])) == 2, sentence
+
+
 def test_options_are_capped_at_two_and_deduped():
     detected = engine.detect("全网最低价，买到就是赚到，加微信私下转账", "jadeite", "douyin")
     options = rewrite_lib.rewrite_options("全网最低价，买到就是赚到，加微信私下转账",
