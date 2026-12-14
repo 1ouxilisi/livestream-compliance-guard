@@ -104,3 +104,11 @@ def test_over_limit_script_warns_instead_of_silent_truncation():
 def test_normal_script_has_no_truncation_note():
     html = build_audit_report("这条手镯是糯冰种", industry="jadeite", platform="douyin")
     assert "超过单次体检上限" not in html
+
+
+def test_report_time_uses_china_timezone():
+    """报告时间必须按东八区显示，不能直接露服务器 UTC。"""
+    from lcg.audit_page import _now_local
+
+    offset = _now_local().utcoffset()
+    assert offset is not None and offset.total_seconds() == 8 * 3600

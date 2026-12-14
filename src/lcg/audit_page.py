@@ -74,6 +74,15 @@ def split_script(raw: str, limit: int | None = MAX_SEGMENTS) -> list[str]:
     return chunks if limit is None else chunks[:limit]
 
 
+def _now_local() -> dt.datetime:
+    """报告时间按商家所在时区显示（默认东八区），避免服务器 UTC 让商家看到差 8 小时。"""
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.datetime.now(ZoneInfo(os.environ.get("LCG_TZ", "Asia/Shanghai")))
+    except Exception:  # 缺 tzdata 时退回固定 +08:00
+        return dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+
+
 def _default_title(industry: str, platform: str) -> str:
     """没填标题时，用“平台+行业+直播间”生成更像客户报告的名字。"""
     platform_label = PLATFORM_CN.get(platform, platform or "直播")
@@ -379,7 +388,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
         "low": "只有提示级问题，建议逐句确认语境后使用。",
         "clean": "规则层未见命中；仍需注意谐音、暗示和具体语境。",
     }.get(overall, "规则层未见命中。")
-    generated = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    generated = _now_local().strftime("%Y-%m-%d %H:%M")
     high = int(summary["risk_distribution"].get("high", 0))
     medium = int(summary["risk_distribution"].get("medium", 0))
     low = int(summary["risk_distribution"].get("low", 0))
