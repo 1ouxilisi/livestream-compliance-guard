@@ -1,6 +1,6 @@
 /* 直播合规体检 · 离线壳
    页面走网络优先（保证改版即时生效），静态资源走缓存优先；断网时回落到上次打开的首页。 */
-const CACHE = "lcg-shell-v3";
+const CACHE = "lcg-shell-v4";
 const SHELL = [
   "/app", "/audit", "/demo", "/pricing",
   "/manifest.webmanifest",

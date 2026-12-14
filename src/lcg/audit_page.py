@@ -18,7 +18,7 @@ import re
 from typing import Any
 
 from . import aggregator, pipeline, rewrite_lib, rules_store
-from .brand import BRAND
+from .brand import BRAND, SITE_URL
 from .theme import CONTACT_ONCLICK, HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
 from .ui_js import INDUSTRY_JS
 
@@ -238,6 +238,158 @@ DRAFT_JS = r"""<script>
     });
   }
   updateStat();
+})();
+</script>"""
+
+
+SHARE_JS = r"""<script>
+(function(){
+  var dataEl=document.getElementById('shareData');
+  var btn=document.getElementById('saveCard');
+  if(!dataEl||!btn)return;
+  var d;try{d=JSON.parse(dataEl.textContent);}catch(e){return;}
+  var modal=document.getElementById('cardModal'),img=document.getElementById('cardImg');
+  var dl=document.getElementById('cardDl');
+  var W=1080,PAD=72,CW=W-PAD*2;
+  var FONT='"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
+  var INK='#16211c',MUTED='#6b7a72',BRAND='#0f6b57',LINE='#e2e8e3',BG='#f7f5ef';
+  var LV={high:['高危','#b91c1c','#fee2e2'],medium:['中风险','#c2410c','#ffedd5'],low:['提示','#a16207','#fef9c3']};
+  function f(size,weight){return (weight||400)+' '+size+'px '+FONT;}
+  function wrap(ctx,text,maxW){
+    var lines=[],cur='';
+    text=String(text||'');
+    for(var i=0;i<text.length;i++){
+      var ch=text.charAt(i);
+      if(ch==='\n'){lines.push(cur);cur='';continue;}
+      if(cur&&ctx.measureText(cur+ch).width>maxW){lines.push(cur);cur=ch;}
+      else{cur+=ch;}
+    }
+    if(cur||!lines.length)lines.push(cur);
+    return lines;
+  }
+  function rr(ctx,x,y,w,h,r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  }
+  function tag(ctx,x,y,text,fg,bg){
+    ctx.font=f(20,700);
+    var tw=ctx.measureText(text).width+22;
+    ctx.fillStyle=bg;rr(ctx,x,y,tw,28,7);ctx.fill();
+    ctx.fillStyle=fg;ctx.fillText(text,x+11,y+3);
+    return tw;
+  }
+  function draw(){
+    var tmp=document.createElement('canvas');tmp.width=W;tmp.height=10;
+    var m=tmp.getContext('2d');
+    m.font=f(46,800);
+    var titleLines=wrap(m,d.title||'话术体检报告',CW).slice(0,3);
+    var items=(d.items||[]).map(function(it){
+      m.font=f(27,400);
+      var q=wrap(m,it.text,CW-56);
+      m.font=f(25,400);
+      var s=wrap(m,it.say||'这条建议删掉，或改成可举证的客观描述。',CW-96);
+      return {it:it,q:q,s:s};
+    });
+    var y=PAD,brandH=48,statsH=118,secH=44;
+    y+=brandH+28;
+    y+=titleLines.length*60+14;
+    y+=32+30;
+    y+=statsH+40;
+    y+=secH+16;
+    var cards=[];
+    items.forEach(function(o){
+      var cardH=24+34+10+o.q.length*40+14+(18+26+8+o.s.length*38+18)+22;
+      cards.push(cardH);y+=cardH+18;
+    });
+    y+=26;
+    var footH=150;
+    y+=footH+26+54;
+    var H=Math.ceil(y+PAD);
+    var c=document.createElement('canvas');c.width=W;c.height=H;
+    var ctx=c.getContext('2d');ctx.textBaseline='top';
+    ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
+    y=PAD;
+    ctx.fillStyle=BRAND;ctx.beginPath();ctx.arc(PAD+24,y+24,24,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font=f(26,800);ctx.textAlign='center';ctx.fillText('检',PAD+24,y+9);ctx.textAlign='left';
+    ctx.fillStyle=INK;ctx.font=f(28,800);ctx.fillText('开播前',PAD+60,y+2);
+    ctx.fillStyle=MUTED;ctx.font=f(18,400);ctx.fillText('直播话术，先过一遍',PAD+60,y+36);
+    ctx.textAlign='right';ctx.fillStyle=MUTED;ctx.font=f(20,600);ctx.fillText('话术体检报告',W-PAD,y+16);ctx.textAlign='left';
+    y+=brandH+28;
+    ctx.fillStyle=INK;ctx.font=f(46,800);
+    titleLines.forEach(function(t,i){ctx.fillText(t,PAD,y+i*60);});
+    y+=titleLines.length*60+14;
+    ctx.fillStyle=MUTED;ctx.font=f(21,400);
+    ctx.fillText((d.date||'')+' · 行业 '+d.industry+' · 平台 '+d.platform+' · 共 '+(d.total||0)+' 句',PAD,y);
+    y+=32+30;
+    var gap=14,bw=(CW-gap*3)/4;
+    var stats=[['high','高危'],['medium','中风险'],['low','提示'],['clean','未见违规']];
+    stats.forEach(function(s,i){
+      var x=PAD+i*(bw+gap);
+      ctx.fillStyle='#fff';rr(ctx,x,y,bw,statsH,14);ctx.fill();
+      ctx.strokeStyle=LINE;ctx.lineWidth=1;rr(ctx,x+.5,y+.5,bw-1,statsH-1,14);ctx.stroke();
+      var col=s[0]==='high'?'#b91c1c':s[0]==='medium'?'#c2410c':s[0]==='low'?'#a16207':'#15803d';
+      ctx.fillStyle=col;ctx.font=f(46,800);ctx.fillText(String(d.counts[s[0]]||0),x+24,y+20);
+      ctx.fillStyle=MUTED;ctx.font=f(20,400);ctx.fillText(s[1],x+24,y+78);
+    });
+    y+=statsH+40;
+    ctx.fillStyle=INK;ctx.font=f(30,800);ctx.fillText('先改这几句',PAD,y);
+    var fx=Number(d.fix_total||items.length);
+    var sub=fx>items.length?('共 '+fx+' 句有改法 · 这里列前 '+items.length+' 条'):('共 '+fx+' 句有改法');
+    ctx.fillStyle=MUTED;ctx.font=f(19,400);ctx.textAlign='right';ctx.fillText(sub,W-PAD,y+8);ctx.textAlign='left';
+    y+=secH+16;
+    items.forEach(function(o,idx){
+      var cardH=cards[idx],x=PAD+28,iy=y+24;
+      ctx.fillStyle='#fff';rr(ctx,PAD,y,CW,cardH,18);ctx.fill();
+      ctx.strokeStyle=LINE;rr(ctx,PAD+.5,y+.5,CW-1,cardH-1,18);ctx.stroke();
+      var lv=LV[o.it.level]||LV.low;
+      ctx.fillStyle=MUTED;ctx.font=f(21,600);ctx.fillText('第 '+o.it.seq+' 句',x,iy+4);
+      tag(ctx,x+92,iy,lv[0],lv[1],lv[2]);
+      iy+=44;
+      ctx.fillStyle=INK;ctx.font=f(27,400);
+      o.q.forEach(function(line,i){ctx.fillText(line,x,iy+i*40);});
+      iy+=o.q.length*40+14;
+      var sh=18+26+8+o.s.length*38+18;
+      ctx.fillStyle='#f0fdf4';rr(ctx,x,iy,CW-56,sh,10);ctx.fill();
+      ctx.fillStyle='#15803d';rr(ctx,x,iy,4,sh,2);ctx.fill();
+      ctx.fillStyle=BRAND;ctx.font=f(19,800);ctx.fillText('改成',x+18,iy+16);
+      ctx.fillStyle='#14532d';ctx.font=f(25,400);
+      o.s.forEach(function(line,i){ctx.fillText(line,x+18,iy+52+i*38);});
+      y+=cardH+18;
+    });
+    y+=26;
+    ctx.strokeStyle=LINE;ctx.beginPath();ctx.moveTo(PAD,y);ctx.lineTo(W-PAD,y);ctx.stroke();
+    y+=26;
+    ctx.fillStyle=INK;ctx.font=f(24,800);ctx.fillText('开播前 · 直播话术体检',PAD,y);
+    ctx.fillStyle=MUTED;ctx.font=f(19,400);ctx.fillText(d.site||'',PAD,y+38);
+    ctx.fillStyle=BRAND;ctx.font=f(19,600);ctx.fillText('扫码加微信，帮你跑下一场',PAD,y+70);
+    ctx.fillStyle=MUTED;ctx.font=f(17,400);
+    ctx.fillText('规则命中为风险提示，不构成法律意见，也不承诺“包过审”。',PAD,H-PAD-44);
+    ctx.fillText('谐音、暗示、语境类风险需人工复核；原文不落库、不上传第三方。',PAD,H-PAD-20);
+    var qr=new Image();
+    qr.onload=function(){
+      var qs=150,qx=W-PAD-qs;
+      ctx.fillStyle='#fff';rr(ctx,qx-6,y-6,qs+12,qs+12,12);ctx.fill();
+      ctx.drawImage(qr,qx,y,qs,qs);
+      finish(c);
+    };
+    qr.onerror=function(){finish(c);};
+    qr.src=d.qr||'/static/contact_qr.png';
+  }
+  function finish(c){
+    var url=c.toDataURL('image/png');
+    img.src=url;dl.href=url;
+    var day=(d.date||'').slice(0,10).replace(/-/g,'');
+    dl.download='开播前_体检报告_'+day+'.png';
+    modal.hidden=false;
+    btn.disabled=false;btn.textContent='存长图';
+  }
+  btn.addEventListener('click',function(){
+    btn.disabled=true;btn.textContent='生成中…';
+    try{draw();}catch(e){btn.disabled=false;btn.textContent='生成失败，重试';}
+  });
+  document.getElementById('cardClose').addEventListener('click',function(){modal.hidden=true;});
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.hidden=true;});
 })();
 </script>"""
 
@@ -590,6 +742,16 @@ select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shad
  .tp-foot{justify-content:space-between}
 }
 
+
+/* v0.18 存长图 */
+.cm{position:fixed;inset:0;z-index:98;background:rgba(8,20,16,.84);display:flex;align-items:center;justify-content:center;padding:16px}
+.cm[hidden]{display:none}
+.cm-box{background:#fff;border-radius:18px;padding:14px;max-width:540px;width:100%;max-height:94vh;display:flex;flex-direction:column;gap:10px}
+.cm-box img{width:100%;max-height:62vh;object-fit:contain;border-radius:10px;background:#f3f5f3}
+.cm-acts{display:flex;gap:9px}
+.cm-acts .btn{flex:1;text-align:center}
+.cm-hint{margin:0;text-align:center;font-size:12px;line-height:1.5;color:var(--muted)}
+
 @media (max-width:980px){
  .audit-grid{display:block}
  .audit-side{position:static;margin-top:14px}
@@ -607,6 +769,7 @@ select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shad
  .page > .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
  .page > .actions .btn,.page > .actions button{width:100%;padding:10px 8px;font-size:13px}
  .page > .actions > :first-child,.page > .actions > :last-child{grid-column:1 / -1}
+ .page > .actions .act-print{display:none}
  .topbar{position:static}
  .page{margin:12px 10px 40px;padding:24px 18px;border-radius:16px}
  h1{font-size:24px}
@@ -748,6 +911,30 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
             "say": [str(o["text"]) for o in options],
         })
     draft_json = json.dumps(draft_items, ensure_ascii=False).replace("</", "<\\/")
+    say_by_seq = {item["seq"]: item["say"] for item in draft_items}
+    flagged = [r for r in rows if r.get("risk_level") != "clean"]
+    flagged.sort(key=lambda r: (-RANK.get(str(r.get("risk_level")), 0), r["seq"]))
+    share_items = []
+    for row in flagged[:5]:
+        share_items.append({
+            "seq": int(row["seq"]),
+            "level": str(row.get("risk_level", "clean")),
+            "text": str(row["text"]),
+            "say": (say_by_seq.get(int(row["seq"])) or [""])[0],
+        })
+    share = {
+        "title": title_text,
+        "date": generated,
+        "industry": INDUSTRY_LABEL.get(industry, industry),
+        "platform": PLATFORM_CN.get(platform, platform),
+        "total": int(summary["segments"]),
+        "counts": {"high": high, "medium": medium, "low": low, "clean": clean},
+        "items": share_items,
+        "fix_total": len(flagged),
+        "site": SITE_URL.replace("https://", "").replace("http://", ""),
+        "qr": (os.environ.get("LCG_CONTACT_QR") or "/static/contact_qr.png").strip(),
+    }
+    share_json = json.dumps(share, ensure_ascii=False).replace("</", "<\\/")
     draft_lines = "".join(
         f'<p class="dl" data-seq="{item["seq"]}"><span class="dln">{item["seq"]}</span>'
         f'<span class="dlt">{_esc(item["text"])}</span></p>'
@@ -769,7 +956,8 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
   <div class="drafttext" id="draftText">{draft_lines}</div>
   <p class="note">点下面每句的「用这句」，这里会立刻换成能念的版本；也可以一键全部替换。复制后直接粘到提词器或备忘录。</p>
 </div>
-<script type="application/json" id="draftData">{draft_json}</script>'''
+<script type="application/json" id="draftData">{draft_json}</script>
+<script type="application/json" id="shareData">{share_json}</script>'''
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
 <title>{_esc(title_text)}</title><style>{CSS}</style></head><body>
@@ -788,7 +976,8 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <p><b>整体结论：</b>{_esc(conclusion)}</p>
 <div class="actions">
   {contact_btn}
-  <button class="btn light" onclick="window.print()">打印 / 另存 PDF</button>
+  <button class="btn light act-print" onclick="window.print()">打印 / 另存 PDF</button>
+  <button class="btn light" id="saveCard" type="button">存长图</button>
   <button class="btn light" id="copyFixes" type="button">复制重点改法</button>
   <a class="btn alt" href="/audit">再测一份</a>
   <a class="btn light" href="/demo">单句试测</a>
@@ -806,6 +995,13 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 {contact}
 <footer>本报告由{_esc(BRAND)} {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围；原文只在本次请求内处理，不写入数据库、不上传第三方模型。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
 </div>
+<div class="cm" id="cardModal" hidden>
+  <div class="cm-box">
+    <img id="cardImg" alt="话术体检报告长图">
+    <div class="cm-acts"><a class="btn" id="cardDl" download="开播前_体检报告.png">下载图片</a><button class="btn light" type="button" id="cardClose">关闭</button></div>
+    <p class="cm-hint">手机上下载不了，就长按图片保存到相册，再发微信。</p>
+  </div>
+</div>
 <div class="tp" id="tp" hidden>
   <div class="tp-bar"><b>提词器 · 开播照着念</b><span id="tpProg">1 / 1</span><button type="button" id="tpClose">退出</button></div>
   <div class="tp-stage" id="tpStage"><p id="tpText"></p></div>
@@ -818,5 +1014,6 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 </div>
 {COPY_JS}
 {DRAFT_JS}
+{SHARE_JS}
 {bottom_nav("audit")}
 </body></html>'''
