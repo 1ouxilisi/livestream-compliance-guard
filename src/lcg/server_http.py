@@ -31,6 +31,7 @@ from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
 from . import __version__, pipeline, request_ctx, rules_store
+from .app_page import render_app_html
 from .audit_page import SAMPLE_SCRIPT, build_audit_report, render_audit_form
 from .demo_page import DEMO_HTML
 from .keys import (
@@ -51,7 +52,7 @@ _AUDIT_PATH = "/audit"
 
 # 公开路径：探活与演示页免鉴权；其余（含 /mcp）在配置了 Key 后必须带 Bearer。
 _PUBLIC_PATHS = {
-    "/", "/healthz", "/pricing", _AUDIT_PATH, _DEMO_PATH,
+    "/", "/app", "/healthz", "/pricing", _AUDIT_PATH, _DEMO_PATH,
     _DEMO_API_PATH, _DEMO_API_PATH + "/",
 }
 
@@ -86,6 +87,10 @@ def _rate_ok(client: str) -> bool:
         for key in [k for k, v in _demo_windows.items() if not v]:
             _demo_windows.pop(key, None)
     return True
+
+
+async def app_page(request) -> HTMLResponse:  # noqa: ARG001
+    return HTMLResponse(render_app_html())
 
 
 async def pricing_page(request) -> HTMLResponse:  # noqa: ARG001
@@ -134,8 +139,8 @@ async def audit_submit(request) -> HTMLResponse:
 
 
 async def root_redirect(request) -> RedirectResponse:  # noqa: ARG001
-    """根路径公开跳转到定价页，避免分享出去只看到 401。"""
-    return RedirectResponse("/pricing", status_code=302)
+    """打开域名就是 App 首页；定价页从底部 tab 进入。"""
+    return RedirectResponse("/app", status_code=302)
 
 
 async def demo_page(request) -> HTMLResponse:  # noqa: ARG001
@@ -467,6 +472,7 @@ def build_app(token: "str | list[str] | None" = None,
     app.router.routes.insert(0, Route(_REST_PATH, compliance_check,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route("/", root_redirect, methods=["GET"]))
+    app.router.routes.insert(0, Route("/app", app_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/pricing", pricing_page, methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_PATH, demo_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))

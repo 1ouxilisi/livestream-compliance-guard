@@ -17,7 +17,7 @@ import re
 from typing import Any
 
 from . import aggregator, engine, pipeline, rules_store
-from .theme import THEME_CSS, topbar
+from .theme import THEME_CSS, bottom_nav, topbar
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
 LEVEL_COLOR = {"high": "#b91c1c", "medium": "#c2410c", "low": "#a16207", "clean": "#15803d"}
@@ -341,7 +341,9 @@ function fillSample(){{
   document.querySelector('textarea[name=script]').value = "全网最低价，最后一天\\n原价999，今天只要99\\n加微信私下转账更便宜\\n这款翡翠是收藏级，买到就是赚到";
 }}
 </script>
-</div></body></html>'''
+</div>
+{bottom_nav("audit")}
+</body></html>'''
 
 
 def build_audit_report(raw: str, industry: str = "general", platform: str = "douyin", title: str = "") -> str:
@@ -400,4 +402,6 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <h2>全部待整改</h2>{_review_table(rows)}
 {contact}
 <footer>本报告由直播合规体检 {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
-</div></body></html>'''
+</div>
+{bottom_nav("audit")}
+</body></html>'''

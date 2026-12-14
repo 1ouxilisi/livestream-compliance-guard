@@ -1,0 +1,53 @@
+# -*- coding: utf-8 -*-
+"""App 首页：入口是否齐全、底部 tab 是否挂上。"""
+import asyncio
+
+import pytest
+
+from lcg.app_page import render_app_html
+
+uvicorn = pytest.importorskip("uvicorn")
+
+
+def test_app_home_collects_core_entries():
+    html = render_app_html()
+    assert "先体检" in html
+    assert "开始整场体检" in html
+    assert "单句试测" in html
+    assert "示例报告" in html
+    assert "前 3 场免费" in html
+    assert 'href="/audit"' in html
+    assert 'href="/pricing"' in html
+
+
+def test_app_home_has_mobile_tabbar():
+    html = render_app_html()
+    assert 'class="app-tabbar"' in html
+    assert ">首页<" in html
+    assert ">体检<" in html
+    assert ">价格<" in html
+
+
+@pytest.mark.asyncio
+async def test_root_redirects_to_app_and_app_is_public():
+    import httpx
+
+    from lcg import server_http
+
+    config = uvicorn.Config(
+        server_http.build_app(token=""),
+        host="127.0.0.1", port=0, log_level="critical")
+    server = uvicorn.Server(config)
+    task = asyncio.create_task(server.serve())
+    while not server.started:
+        await asyncio.sleep(0.01)
+    port = server.servers[0].sockets[0].getsockname()[1]
+    try:
+        async with httpx.AsyncClient() as client:
+            r = await client.get(f"http://127.0.0.1:{port}/", follow_redirects=False)
+            assert r.status_code == 302 and r.headers["location"] == "/app"
+            r = await client.get(f"http://127.0.0.1:{port}/app")
+            assert r.status_code == 200 and "开始整场体检" in r.text
+    finally:
+        server.should_exit = True
+        await task

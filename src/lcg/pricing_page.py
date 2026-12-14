@@ -12,7 +12,7 @@ import html
 import os
 
 from .plans import PLANS
-from .theme import THEME_CSS, topbar
+from .theme import THEME_CSS, bottom_nav, topbar
 
 _GITHUB = "https://github.com/1ouxilisi/livestream-compliance-guard"
 
@@ -327,7 +327,9 @@ footer{{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:
  <p class="desc">免费试用：100 次 API 调用，人工发 Key；付费后按 Key 计次，额度不按月清零。开发者通道：<a href="{_GITHUB}" rel="noopener">源码与文档</a> · <a href="/demo" rel="noopener">在线试测</a>。</p>
 </details>
 <footer>结果只是风险提示，不构成法律意见；不承诺“包过审”。Key 是密钥，不要写进前端或提交到仓库。</footer>
-</div></body></html>"""
+</div>
+{bottom_nav("pricing")}
+</body></html>"""
 
 
 if __name__ == "__main__":

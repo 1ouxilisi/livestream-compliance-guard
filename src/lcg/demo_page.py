@@ -7,7 +7,7 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
-from .theme import THEME_CSS, topbar
+from .theme import THEME_CSS, bottom_nav, topbar
 
 DEMO_TEMPLATE = r"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -170,9 +170,11 @@ __TOPBAR__
   });
 })();
 </script>
+__BOTTOMNAV__
 </body>
 </html>
 """
 
 DEMO_HTML = DEMO_TEMPLATE.replace("__THEME__", THEME_CSS).replace(
-    "__TOPBAR__", topbar("audit", contact=False))
+    "__TOPBAR__", topbar("audit", contact=False)).replace(
+    "__BOTTOMNAV__", bottom_nav("audit"))

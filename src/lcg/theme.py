@@ -36,14 +36,32 @@ a{color:var(--brand);text-decoration:none}
 .nav a:hover{background:var(--panel);color:var(--ink)}
 .nav a.active{background:var(--brand-soft);color:var(--brand-deep);font-weight:700}
 .nav a.contact-link{color:var(--brand);font-weight:600}
+.app-tabbar{display:none}
 @media (max-width:720px){
  .topbar-in{padding:8px 14px;gap:8px}
  .brand-text small{display:none}
  .brand-text b{font-size:13px}
- .nav a{padding:6px 8px;font-size:12px}
+ .nav{display:none}
+ body{padding-bottom:76px}
+ .app-tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;justify-content:space-around;align-items:center;background:rgba(255,255,255,.94);border-top:1px solid var(--line);box-shadow:0 -8px 26px rgba(22,33,28,.07);padding:7px 8px calc(7px + env(safe-area-inset-bottom));backdrop-filter:blur(14px)}
+ .app-tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;padding:4px 10px;border-radius:10px;color:var(--muted);font-size:11px;line-height:1.2}
+ .app-tabbar a.active{background:var(--brand-soft);color:var(--brand-deep);font-weight:700}
+ .app-tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 }
-@media print{.topbar{display:none!important}body{background:#fff!important}}
+@media print{.topbar,.app-tabbar{display:none!important}body{background:#fff!important;padding-bottom:0!important}}
 """
+
+_ICONS = {
+    "home": '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
+    "audit": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+    "sample": '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.4"/>',
+    "test": '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/>',
+    "price": '<path d="M20.5 12.5l-8 8L3 11V3h8l9.5 9.5Z"/><circle cx="7" cy="7" r="1.2"/><path d="M12 9.5l1.8 5m0 0l1.7-5m-5.2 2h3.5"/>',
+}
+
+
+def _icon(name: str) -> str:
+    return f'<svg viewBox="0 0 24 24" aria-hidden="true">{_ICONS[name]}</svg>'
 
 
 def topbar(active: str = "", contact: bool = False) -> str:
@@ -63,10 +81,27 @@ def topbar(active: str = "", contact: bool = False) -> str:
         nav.append(f'<a class="{cls}" href="{href}">{label}</a>')
     return (
         '<header class="topbar"><div class="topbar-in">'
-        '<a class="brand" href="/pricing" aria-label="直播合规体检">'
+        '<a class="brand" href="/app" aria-label="直播合规体检">'
         '<span class="brand-mark">检</span>'
         '<span class="brand-text"><b>直播合规体检</b><small>开播前，先过一遍</small></span>'
         '</a>'
         f'<nav class="nav">{"".join(nav)}</nav>'
         '</div></header>'
     )
+
+
+def bottom_nav(active: str = "") -> str:
+    """手机端 App 底栏；桌面端由 CSS 隐藏。"""
+    links = [
+        ("home", "首页", "/app", "home"),
+        ("audit", "体检", "/audit", "audit"),
+        ("sample", "示例", "/audit?sample=1", "sample"),
+        ("pricing", "价格", "/pricing", "price"),
+    ]
+    items = []
+    for key, label, href, icon in links:
+        cls = "active" if key == active else ""
+        items.append(
+            f'<a class="{cls}" href="{href}">{_icon(icon)}<span>{label}</span></a>'
+        )
+    return f'<nav class="app-tabbar" aria-label="底部导航">{"".join(items)}</nav>'
