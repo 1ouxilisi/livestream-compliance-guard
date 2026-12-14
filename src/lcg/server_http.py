@@ -41,7 +41,18 @@ from starlette.staticfiles import StaticFiles
 
 from . import __version__, pipeline, request_ctx, rules_store
 from .app_page import render_app_html
-from .audit_page import SAMPLE_SCRIPT, build_audit_report, render_audit_form
+from .audit_page import (
+    MAX_CHARS as AUDIT_MAX_CHARS,
+)
+from .audit_page import (
+    MAX_SEGMENTS as AUDIT_MAX_SEGMENTS,
+)
+from .audit_page import (
+    SAMPLE_SCRIPT,
+    build_audit_report,
+    render_audit_form,
+    split_script,
+)
 from .brand import BRAND
 from .demo_page import DEMO_HTML
 from .keys import (
@@ -59,6 +70,7 @@ from .theme import THEME_CSS
 
 _DEMO_PATH = "/demo"
 _DEMO_API_PATH = "/demo/analyze"
+_ANNOTATE_PATH = "/api/annotate"
 _AUDIT_PATH = "/audit"
 
 # 公开路径：探活与演示页免鉴权；其余（含 /mcp）在配置了 Key 后必须带 Bearer。
@@ -83,6 +95,11 @@ _demo_windows: dict[str, list[float]] = {}
 _AUDIT_RATE_LIMIT = 5
 _AUDIT_RATE_WINDOW = 60.0
 _audit_windows: dict[str, list[float]] = {}
+
+# 实时批注：边打字边判，允许更密的调用；纯规则、不落库。
+_ANNOTATE_RATE_LIMIT = 120
+_ANNOTATE_RATE_WINDOW = 60.0
+_annotate_windows: dict[str, list[float]] = {}
 
 # 生产接口：单条 / 批量统一走 /v1/compliance/check，纯规则（不调模型，不消耗 token 预算）
 _REST_PATH = "/v1/compliance/check"
@@ -134,6 +151,19 @@ def _audit_rate_ok(client: str) -> bool:
     if len(_audit_windows) > 4096:
         for key in [k for k, v in _audit_windows.items() if not v]:
             _audit_windows.pop(key, None)
+    return True
+
+
+def _annotate_rate_ok(client: str) -> bool:
+    now = time.monotonic()
+    window = _annotate_windows.setdefault(client, [])
+    window[:] = [t for t in window if now - t < _ANNOTATE_RATE_WINDOW]
+    if len(window) >= _ANNOTATE_RATE_LIMIT:
+        return False
+    window.append(now)
+    if len(_annotate_windows) > 4096:
+        for key in [k for k, v in _annotate_windows.items() if not v]:
+            _annotate_windows.pop(key, None)
     return True
 
 
@@ -436,6 +466,82 @@ async def demo_analyze(request) -> JSONResponse:
     })
 
 
+async def annotate_script(request) -> JSONResponse:
+    """实时批注：把整段话术切句后逐句判风险，返回给前端标色。
+
+    纯规则、不调用模型、不留存原文；只返回级别与问题类型，不返回法规长文，
+    保证边打字边判也足够快。
+    """
+    client = getattr(getattr(request, "client", None), "host", "") or "anonymous"
+    if not _annotate_rate_ok(client):
+        return JSONResponse(
+            {"error": "rate_limited",
+             "detail": f"annotate allows {_ANNOTATE_RATE_LIMIT} calls per minute"},
+            status_code=429)
+    try:
+        payload = await request.json()
+    except Exception:
+        return JSONResponse(
+            {"error": "bad_request", "detail": "request body must be JSON"},
+            status_code=400)
+    if not isinstance(payload, dict):
+        return JSONResponse(
+            {"error": "bad_request", "detail": "body must be a JSON object"},
+            status_code=400)
+
+    text = payload.get("text", "")
+    if not isinstance(text, str):
+        return JSONResponse(
+            {"error": "bad_request", "detail": "text must be a string"},
+            status_code=400)
+    text = text.strip()
+    if not text:
+        return JSONResponse({"segments": [], "total": 0, "truncated": False,
+                             "counts": {"high": 0, "medium": 0, "low": 0, "clean": 0}})
+    if len(text) > AUDIT_MAX_CHARS:
+        return JSONResponse(
+            {"error": "bad_request",
+             "detail": f"text exceeds {AUDIT_MAX_CHARS} characters"}, status_code=400)
+
+    industry = payload.get("industry", "general") or "general"
+    platform = payload.get("platform", "douyin") or "douyin"
+    if not isinstance(industry, str) or not isinstance(platform, str):
+        return JSONResponse(
+            {"error": "bad_request", "detail": "industry/platform must be strings"},
+            status_code=400)
+
+    all_segments = split_script(text, limit=None)
+    truncated = len(all_segments) > AUDIT_MAX_SEGMENTS
+    segments = all_segments[:AUDIT_MAX_SEGMENTS]
+    rows = []
+    counts = {"high": 0, "medium": 0, "low": 0, "clean": 0}
+    try:
+        for seq, segment in enumerate(segments, start=1):
+            detect = pipeline.analyze(segment, industry, platform, use_llm=False)
+            level = str(detect.get("risk_level") or "clean")
+            counts[level] = counts.get(level, 0) + 1
+            cats: list[str] = []
+            for hit in detect.get("hits") or []:
+                category = str(hit.get("category") or "")
+                if category and category not in cats:
+                    cats.append(category)
+            rows.append({"seq": seq, "text": segment, "level": level,
+                         "cats": cats[:2]})
+    except ValueError as exc:
+        return JSONResponse({"error": "bad_request", "detail": str(exc)},
+                            status_code=400)
+
+    return JSONResponse({
+        "segments": rows,
+        "total": len(segments),
+        "all_total": len(all_segments),
+        "truncated": truncated,
+        "counts": counts,
+        "rules_version": rules_store.meta().get("version"),
+        "version": __version__,
+    })
+
+
 async def compliance_check(request) -> JSONResponse:
     """生产接口：单条或批量话术合规检测（纯规则，确定性）。
 
@@ -574,6 +680,8 @@ def build_app(token: "str | list[str] | None" = None,
     app.router.routes.insert(0, Route(_AUDIT_PATH, audit_page,
                                       methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_API_PATH, demo_analyze,
+                                      methods=["POST"]))
+    app.router.routes.insert(0, Route(_ANNOTATE_PATH, annotate_script,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route(_REST_PATH, compliance_check,
                                       methods=["POST"]))

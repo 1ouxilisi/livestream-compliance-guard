@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import json
 import os
 import re
 from typing import Any
@@ -53,6 +54,141 @@ COPY_JS = r"""<script>
 })();
 </script>"""
 
+
+
+ANNOTATE_JS = r"""<script>
+(function(){
+  var ta=document.querySelector('textarea[name=script]');
+  var box=document.getElementById('annot');
+  var head=document.getElementById('liveCount');
+  var state=document.getElementById('liveState');
+  if(!ta||!box)return;
+  var timer=null, ctrl=null, last='';
+  var LEVEL_CLASS={high:'lvl-high',medium:'lvl-medium',low:'lvl-low',clean:'lvl-clean'};
+  function setState(s){ if(state) state.textContent=s; }
+  function renderEmpty(msg){
+    box.innerHTML='';
+    var p=document.createElement('p');p.className='annot-empty';p.textContent=msg;box.appendChild(p);
+  }
+  function render(d){
+    box.innerHTML='';
+    var segs=d.segments||[];
+    segs.forEach(function(s){
+      var sp=document.createElement('span');
+      sp.className='seg '+(LEVEL_CLASS[s.level]||'lvl-clean');
+      if(s.cats&&s.cats.length){sp.title=s.cats.join(' · ');}
+      var n=document.createElement('span');n.className='sn';n.textContent=s.seq;
+      sp.appendChild(n);
+      sp.appendChild(document.createTextNode(s.text));
+      box.appendChild(sp);
+      box.appendChild(document.createTextNode(' '));
+    });
+    if(!segs.length){renderEmpty('没识别到句子，换行或句号分隔会更准。');return;}
+    var c=d.counts||{};
+    head.innerHTML='已识别 <span class="live-count">'+d.total+'</span> 句';
+    if(d.truncated){head.innerHTML+='（只预览前 '+d.total+' 句）';}
+    setState((c.high||0)+' 高危 · '+(c.medium||0)+' 中风险 · '+(c.low||0)+' 提示');
+  }
+  function check(){
+    var text=ta.value.trim();
+    if(!text){
+      renderEmpty('把口播稿粘在这里，自动标出会被限流、下架的句子。');
+      head.textContent='粘上就先检查，不用点按钮';setState('');last='';return;
+    }
+    if(text===last)return;
+    last=text;setState('检查中…');
+    if(ctrl)ctrl.abort();
+    ctrl=new AbortController();
+    var sel=document.getElementById('industrySel');
+    var body={text:text,industry:(sel&&sel.value)||'general',platform:'douyin'};
+    fetch('/api/annotate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal})
+      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+      .then(render)
+      .catch(function(e){if(e.name!=='AbortError'){setState('预览失败，点“生成报告”照常可用');}});
+  }
+  function later(){clearTimeout(timer);timer=setTimeout(check,500);}
+  ta.addEventListener('input',later);
+  ta.addEventListener('paste',function(){setTimeout(check,60);});
+  var sel=document.getElementById('industrySel');
+  if(sel)sel.addEventListener('change',function(){last='';later();});
+  if(ta.value.trim()){later();}else{renderEmpty('把口播稿粘在这里，自动标出会被限流、下架的句子。');}
+})();
+</script>"""
+
+
+DRAFT_JS = r"""<script>
+(function(){
+  var el=document.getElementById('draftData');
+  if(!el)return;
+  var items=[];
+  try{items=JSON.parse(el.textContent);}catch(e){return;}
+  var box=document.getElementById('draftText');
+  var stat=document.getElementById('draftStat');
+  if(!box||!stat)return;
+  var bySeq={}, changed={};
+  items.forEach(function(it){bySeq[it.seq]=it;});
+  var total=items.filter(function(it){return it.say&&it.say.length;}).length;
+  function line(seq){return box.querySelector('[data-seq="'+seq+'"]');}
+  function paint(seq,flash){
+    var it=bySeq[seq],p=line(seq);
+    if(!it||!p)return;
+    var txt=(changed[seq]!==undefined)?changed[seq]:it.text;
+    var t=p.querySelector('.dlt');
+    if(t)t.textContent=txt;
+    p.classList.toggle('changed',changed[seq]!==undefined);
+    if(flash){p.classList.remove('flash');void p.offsetWidth;p.classList.add('flash');}
+  }
+  function updateStat(){stat.textContent='已换 '+Object.keys(changed).length+' / '+total+' 句';}
+  document.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('.use'):null;
+    if(!b)return;
+    e.preventDefault();
+    var seq=b.getAttribute('data-seq'),say=b.getAttribute('data-say');
+    if(!seq||say===null)return;
+    changed[seq]=say;paint(seq,true);updateStat();
+    b.classList.add('used');var old=b.textContent;b.textContent='已用';
+    setTimeout(function(){b.textContent=old;b.classList.remove('used');},1400);
+  });
+  var all=document.getElementById('applyAll');
+  if(all)all.addEventListener('click',function(){
+    var used={};
+    items.forEach(function(it){
+      if(changed[it.seq]!==undefined){used[changed[it.seq]]=1;}
+    });
+    items.forEach(function(it){
+      if(!it.say||!it.say.length||changed[it.seq]!==undefined)return;
+      var pick='';
+      for(var i=0;i<it.say.length;i++){
+        if(!used[it.say[i]]){pick=it.say[i];break;}
+      }
+      if(!pick)pick=it.say[0];
+      changed[it.seq]=pick;used[pick]=1;paint(it.seq,true);
+    });
+    updateStat();
+  });
+  var reset=document.getElementById('resetDraft');
+  if(reset)reset.addEventListener('click',function(){
+    changed={};items.forEach(function(it){paint(it.seq,false);});updateStat();
+  });
+  function plain(){
+    return items.map(function(it){return (changed[it.seq]!==undefined)?changed[it.seq]:it.text;}).join('\n');
+  }
+  var copy=document.getElementById('copyDraft');
+  if(copy)copy.addEventListener('click',function(){
+    var text=plain();
+    function done(){copy.textContent='已复制，去粘到提词器';setTimeout(function(){copy.textContent='复制改好的稿';},2200);}
+    function fallback(){
+      var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');done();}catch(e){copy.textContent='复制失败，请手动选择';}
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(fallback);}
+    else{fallback();}
+  });
+  updateStat();
+})();
+</script>"""
 
 
 LEVEL_CN = {"high": "高危", "medium": "中风险", "low": "提示", "clean": "未见违规"}
@@ -145,7 +281,7 @@ def _speakable(text: str, hits: list[dict[str, Any]]) -> list[dict[str, str]]:
         return []
 
 
-def _say_block(options: list[dict[str, str]]) -> str:
+def _say_block(options: list[dict[str, str]], seq: int | None = None) -> str:
     if not options:
         return ""
     items_list = []
@@ -154,8 +290,13 @@ def _say_block(options: list[dict[str, str]]) -> str:
         bucket = str(option.get("bucket") or "")
         tag = "或" if bucket == previous else bucket
         previous = bucket
+        use_btn = ""
+        if seq is not None:
+            use_btn = (f'<button class="use" type="button" data-seq="{seq}" '
+                       f'data-say="{_esc(option["text"])}">用这句</button>')
         items_list.append(
-            f'<p class="say-item"><span class="say-tag">{_esc(tag)}</span>{_esc(option["text"])}</p>')
+            f'<p class="say-item"><span class="say-tag">{_esc(tag)}</span>'
+            f'<span class="say-text">{_esc(option["text"])}</span>{use_btn}</p>')
     items = "".join(items_list)
     notes: list[str] = []
     for o in options:
@@ -206,7 +347,7 @@ def _top_fixes(rows: list[dict[str, Any]], industry: str, platform: str) -> str:
     cards = []
     for row in flagged[:5]:
         hits = row.get("hits") or []
-        say_block = _say_block(_speakable(str(row["text"]), hits))
+        say_block = _say_block(_speakable(str(row["text"]), hits), int(row["seq"]))
         hit_blocks = []
         seen = set()
         for hit in hits:
@@ -305,7 +446,7 @@ th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--
 th:nth-child(3),td:nth-child(3){width:74px}th:nth-child(4),td:nth-child(4){width:146px}
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .actions{margin:24px 0;display:flex;gap:10px;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--brand),var(--brand-deep));color:#fff;text-decoration:none;border:0;border-radius:11px;padding:11px 18px;font:700 14px/1.2 inherit;cursor:pointer;box-shadow:0 7px 18px rgba(15,107,87,.18)}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--brand),var(--brand-deep));color:#fff;text-decoration:none;border:0;border-radius:11px;padding:11px 18px;font:700 14px/1.2 inherit;cursor:pointer;box-shadow:0 7px 18px rgba(15,107,87,.18);white-space:nowrap}
 .btn:hover{filter:brightness(1.06)}
 .btn.alt{background:#24332c}.btn.light{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .contact{margin:30px 0 0;padding:22px 24px;border:1px solid #cfe2d8;border-radius:16px;background:linear-gradient(135deg,#f0f8f3,#fff)}
@@ -319,7 +460,37 @@ th:nth-child(3),td:nth-child(3){width:74px}th:nth-child(4),td:nth-child(4){width
 .dev-link{font-size:12px}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 textarea{width:100%;min-height:230px;padding:15px 16px;border:1px solid #d6dfd9;border-radius:14px;font:14px/1.8 inherit;resize:vertical;background:#fbfcfa;transition:border-color .15s,box-shadow .15s}
+.textarea{width:100%}
 textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 4px rgba(15,107,87,.10)}
+/* v0.16 实时批注 */
+.annot-wrap{margin:12px 0 6px;border:1px solid var(--line);border-radius:14px;background:#fbfcfa;padding:13px 15px;min-height:76px}
+.annot-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:7px;font-size:12px;color:var(--muted)}
+.annot-head b{color:var(--ink);font-size:13px}
+#annot{font-size:14.5px;line-height:2.05;word-break:break-word}
+#annot .seg{padding:2px 3px;border-radius:5px;box-decoration-break:clone;-webkit-box-decoration-break:clone;cursor:help}
+#annot .sn{font-size:9px;color:#8b9a92;margin-right:2px;vertical-align:super}
+#annot .lvl-high{background:#fee2e2;box-shadow:inset 0 -2px 0 #dc2626}
+#annot .lvl-medium{background:#ffedd5;box-shadow:inset 0 -2px 0 #ea580c}
+#annot .lvl-low{background:#fef9c3;box-shadow:inset 0 -2px 0 #ca8a04}
+#annot .lvl-clean{background:transparent}
+.annot-empty{color:var(--muted);font-size:13px;margin:0}
+.live-count{color:var(--brand);font-weight:700}
+/* v0.16 改好的稿 */
+.draftbox{border:1px solid #cfe2d8;border-radius:16px;background:linear-gradient(180deg,#f7fbf8,#fff);padding:16px 18px;margin:16px 0}
+.draftbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.draftbar b{font-size:13px;color:var(--brand)}
+.draftacts{display:flex;gap:8px;flex-wrap:wrap}
+.btn.sm{padding:8px 13px;font-size:13px;border-radius:9px}
+.drafttext{max-height:430px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 4px}
+.dl{display:flex;gap:9px;margin:0;padding:5px 10px;border-left:3px solid transparent;font-size:14px;line-height:1.8;border-radius:4px}
+.dl .dln{flex:none;width:22px;color:#b6c2bb;font-size:11px;text-align:right;line-height:2.25}
+.dl.changed{background:#f0fdf4;border-left-color:#15803d}
+.dl.changed .dlt{color:#14532d}
+.dl.flash{animation:dflash .9s ease}
+@keyframes dflash{0%{background:#fef9c3}100%{background:#f0fdf4}}
+.use{margin-left:8px;border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:7px;padding:2px 8px;font:600 12px/1.6 inherit;cursor:pointer;vertical-align:1px}
+.use:hover{background:var(--brand);color:#fff}
+.use.used{background:var(--brand);color:#fff}
 .row{display:grid;grid-template-columns:160px 160px 1fr;gap:14px;margin:16px 0}
 .row label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);letter-spacing:.03em}
 select,input[type=text]{width:100%;padding:10px 12px;border:1px solid #d6dfd9;border-radius:10px;font:14px inherit;background:#fff;color:var(--ink)}
@@ -344,12 +515,16 @@ select:focus,input[type=text]:focus{outline:0;border-color:var(--brand);box-shad
  .contact{padding:16px}
  .contact-qr{flex-direction:column;align-items:flex-start}
  .contact-qr img{width:160px;height:160px}
+ .draftbar{align-items:flex-start;flex-direction:column}
+ .draftacts{width:100%}
+ .draftacts .btn{flex:1;text-align:center}
+ .use{margin-left:6px}
 }
 @media print{
  body{font-size:12.5px;background:#fff}
  .page{padding:0;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none}
- .actions,.contact{display:none}
- .card,tr,.fix{break-inside:avoid;box-shadow:none}
+ .actions,.contact,.annot-wrap,.draftacts,.use{display:none}
+ .card,tr,.fix,.draftbox{break-inside:avoid;box-shadow:none}
 }
 """
 
@@ -377,8 +552,12 @@ def render_audit_form(error: str = "") -> str:
 {error_block}
 <form method="post" action="/audit">
   <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
+  <div class="annot-wrap">
+    <div class="annot-head"><b id="liveCount">粘上就先检查，不用点按钮</b><span id="liveState"></span></div>
+    <div id="annot"><p class="annot-empty">把口播稿粘在这里，自动标出会被限流、下架的句子。</p></div>
+  </div>
   <div class="row">
-    <label>行业<select name="industry">{industry_options}</select></label>
+    <label>行业<select name="industry" id="industrySel">{industry_options}</select></label>
     <label>平台<select name="platform">{platform_options}</select></label>
     <label class="grow">报告标题<input type="text" name="title" maxlength="60" placeholder="可选，如：XX 翡翠直播间"></label>
   </div>
@@ -397,6 +576,7 @@ function fillSample(){{
 }}
 </script>
 </div>
+{ANNOTATE_JS}
 {INDUSTRY_JS}
 {bottom_nav("audit")}
 </body></html>'''
@@ -439,6 +619,38 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     contact = _contact_block()
     contact_btn = (f'<a class="btn" href="#contact" onclick="{CONTACT_ONCLICK}">加微信，帮我跑下一场</a>'
                    if contact else "")
+    draft_items = []
+    for row in rows:
+        options = (_speakable(str(row["text"]), row.get("hits") or [])
+                   if row.get("risk_level") != "clean" else [])
+        draft_items.append({
+            "seq": int(row["seq"]),
+            "text": str(row["text"]),
+            "level": str(row.get("risk_level", "clean")),
+            "say": [str(o["text"]) for o in options],
+        })
+    draft_json = json.dumps(draft_items, ensure_ascii=False).replace("</", "<\\/")
+    draft_lines = "".join(
+        f'<p class="dl" data-seq="{item["seq"]}"><span class="dln">{item["seq"]}</span>'
+        f'<span class="dlt">{_esc(item["text"])}</span></p>'
+        for item in draft_items
+    )
+    replaceable = sum(1 for item in draft_items if item["say"])
+    draft_link = ('<a class="btn light" href="#draftBox">看改好的稿</a>'
+                  if replaceable else "")
+    draft_html = f'''<h2>改好的稿</h2>
+<div class="draftbox" id="draftBox">
+  <div class="draftbar"><b id="draftStat">已换 0 / {replaceable} 句</b>
+    <div class="draftacts">
+      <button class="btn light sm" id="applyAll" type="button">全部替换</button>
+      <button class="btn light sm" id="resetDraft" type="button">还原</button>
+      <button class="btn sm" id="copyDraft" type="button">复制改好的稿</button>
+    </div>
+  </div>
+  <div class="drafttext" id="draftText">{draft_lines}</div>
+  <p class="note">点下面每句的「用这句」，这里会立刻换成能念的版本；也可以一键全部替换。复制后直接粘到提词器或备忘录。</p>
+</div>
+<script type="application/json" id="draftData">{draft_json}</script>'''
     return f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
 <title>{_esc(title_text)}</title><style>{CSS}</style></head><body>
@@ -461,7 +673,9 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
   <button class="btn light" id="copyFixes" type="button">复制重点改法</button>
   <a class="btn alt" href="/audit">再测一份</a>
   <a class="btn light" href="/demo">单句试测</a>
+  {draft_link}
 </div>
+{draft_html}
 <h2>风险分布</h2>{_level_bar(summary)}
 <h2>先改这几句</h2>{_top_fixes(rows, industry, platform)}
 <h2>问题类型</h2>{_category_bars(summary)}
@@ -470,5 +684,6 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <footer>本报告由{_esc(BRAND)} {_esc(rules_version)} 规则引擎生成，仅为风险提示，不构成法律意见，也不承诺“包过审”。改写为规则替换参考，发布前请人工确认语义仍成立。报告不包含 ASR/OCR，粘贴文本即检测范围；原文只在本次请求内处理，不写入数据库、不上传第三方模型。需要 API/MCP 接入，<a href="/pricing">看接口说明</a>。</footer>
 </div>
 {COPY_JS}
+{DRAFT_JS}
 {bottom_nav("audit")}
 </body></html>'''
