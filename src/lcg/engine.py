@@ -86,6 +86,26 @@ def _downgrade_grade_terms(hits: List[Hit]) -> List[Hit]:
     return hits
 
 
+_PROOF_HEDGE = ("复检", "以实物为准", "证书编号", "报告编号")
+_PROOF_TIP = "文案已给出可核验承诺（复检／以实物为准）；建议再补证书或报告编号，买家可自行核对。"
+
+
+def _downgrade_proof_terms(hits: List[Hit], text: str) -> List[Hit]:
+    """证书类表述同时给出举证路径时，从“需举证”降为 low 提示。
+
+    裸说“国检证书”仍按资质与引证中风险处理（要出示证书）；同一段文案里已经写明
+    支持复检、以实物为准或给出编号，说明可核验，不再当中风险违规打死正常话术。
+    """
+    if not any(k in text for k in _PROOF_HEDGE):
+        return hits
+    for h in hits:
+        if h.category.startswith("资质与引证") and "国检" in h.match:
+            h.severity = "low"
+            h.law = "消费者知情权（提示）"
+            h.suggestion = _PROOF_TIP
+    return hits
+
+
 def detect(text: str, industry: str = "general", platform: str = "douyin") -> Dict[str, Any]:
     """对单段文本做规则检测，返回结构化结果。"""
     validate_context(industry, platform)
@@ -173,6 +193,7 @@ def detect(text: str, industry: str = "general", platform: str = "douyin") -> Di
 
     hits = _dedupe_hits(hits)
     hits = _downgrade_grade_terms(hits)
+    hits = _downgrade_proof_terms(hits, norm)
 
     level = "clean"
     for h in hits:

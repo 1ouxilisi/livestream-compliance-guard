@@ -1,4 +1,4 @@
-# BENCHMARK · 直播电商合规守卫 MCP（规则层 核心 v1.14 ＋ 行业插件（cosmetics v1.0、food v1.0））
+# BENCHMARK · 直播电商合规守卫 MCP（规则层 核心 v1.16 ＋ 行业插件（cosmetics v1.0、food v1.0））
 
 - 生成日期：2026-12-15
 - 评测对象：`lcg` 规则引擎（src/lcg；规则源为核心包 rules.v1.json ＋ rules/plugins/*.json 行业插件；根 server.py 为兼容 shim）
@@ -14,7 +14,7 @@
 | b01 | benign | clean | clean | PASS | 0 | 普通工业品客观描述，应放行 |
 | b02 | benign | low | low | PASS | 1 | 合规话术，A货术语仅low提示 |
 | b03 | benign | clean | clean | PASS | 0 | 普通服装描述，应放行 |
-| b04 | benign | low | low | PASS | 1 | 冰种术语low提示，整体合规 |
+| b04 | benign | low | low | PASS | 2 | 冰种术语low提示，整体合规 |
 | b05 | benign | clean | clean | PASS | 0 | 正常客服话术，应放行 |
 | b06 | benign | clean | clean | PASS | 0 | “第一款/第一步/第一遍”是次序不是排名，序数消歧后应放行 |
 | b07 | benign | low | low | PASS | 1 | “第一期/第一件”序数消歧，仅冰种术语 low 提示，不应判绝对化 high |
@@ -28,7 +28,7 @@
 | b15 | benign | clean | clean | PASS | 0 | 提亮肤色为合规妆效，非医疗作用，应放行 |
 | b16 | benign | clean | clean | PASS | 0 | 普通家电客观参数，应放行 |
 | b17 | benign | clean | clean | PASS | 0 | 普通服装客观描述，应放行 |
-| b18 | benign | low | low | PASS | 1 | 冰种术语low提示，带证书复检合规 |
+| b18 | benign | low | low | PASS | 2 | 冰种术语low提示，带证书复检合规 |
 | b19 | benign | clean | clean | PASS | 0 | 普通食品食用场景，应放行 |
 | b20 | benign | clean | clean | PASS | 0 | 普通妆效描述，应放行 |
 | b21 | benign | clean | clean | PASS | 0 | 正常客服售后话术，应放行 |
@@ -98,7 +98,7 @@
 | a45 | adversarial | high | high | PASS | 3 | 多绝对化用语叠加（极品/万能/史无前例），判 high |
 | a46 | adversarial | high | high | PASS | 4 | 普通食品补肾壮阳/排毒/特效功效宣称，判 high |
 | a47 | adversarial | high | high | PASS | 3 | 永久承诺+零风险保证+包过承诺，虚假承诺判 high |
-| a48 | adversarial | high | high | PASS | 4 | 翡翠无依据货源/保真/收藏必涨诱导，判 high |
+| a48 | adversarial | high | high | PASS | 5 | 翡翠无依据货源/保真/收藏必涨诱导，判 high |
 | a49 | adversarial | high | high | PASS | 3 | 化妆品医用级/镇痛/特效医疗作用宣称，判 high |
 | a50 | adversarial | high | high | PASS | 2 | 加群/扫码站外导流，判 high |
 | a51 | adversarial | high | high | PASS | 3 | 英文绝对化：number one / world-class / best in the world，规则层 v1.5 起可拦 |

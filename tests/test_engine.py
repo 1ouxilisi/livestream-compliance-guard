@@ -274,6 +274,15 @@ def test_v115_public_script_qualification_gaps():
         assert engine.detect(text, "jadeite", "douyin")["risk_level"] == "clean", text
 
 
+def test_certificate_claim_with_proof_hedge_downgraded_to_low():
+    """证书类表述若同段给出复检/实物为准，降为 low 提示；裸说不降。"""
+    r = engine.detect("这款是冰种手镯，肉质细腻，附带国检证书，支持复检，以实物为准。",
+                      "jadeite", "kuaishou")
+    assert r["risk_level"] == "low", r
+    bare = engine.detect("附带国检证书", "jadeite", "kuaishou")
+    assert bare["risk_level"] == "medium", bare
+
+
 def test_boundary_inputs_do_not_crash():
     assert engine.detect("好" * 100000 + "国家级", "general", "douyin")["risk_level"] == "high"
     assert engine.detect("😀😀🎉🎉", "general", "douyin")["risk_level"] == "clean"
