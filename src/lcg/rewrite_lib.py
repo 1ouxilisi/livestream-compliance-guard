@@ -39,7 +39,7 @@ _BUCKET_OF = {
     "迷信/伪科学功效": "superstition",
     "医疗/功效宣称": "superstition",
     "价格表述（需举证）": "comparison",
-    "资质与引证（需举证）": "guarantee",
+    "资质与引证（需举证）": "qualification",
     "翡翠-术语提示": "terminology",
     "翡翠-种水描述": "terminology",
 }
@@ -49,7 +49,7 @@ _BUCKET_OF = {
 # "把品级说死"，只改"不承诺升值"等于答非所问。
 _BUCKET_ORDER = [
     "offsite", "engagement", "absolute", "appreciation", "scarcity",
-    "deadline", "comparison", "guarantee", "superstition", "terminology",
+    "deadline", "comparison", "qualification", "guarantee", "superstition", "terminology",
 ]
 
 _BUCKET_LABEL = {
@@ -61,6 +61,7 @@ _BUCKET_LABEL = {
     "engagement": "诱导互动",
     "superstition": "迷信功效",
     "comparison": "比价 / 价格举证",
+    "qualification": "资质 / 货源举证",
     "guarantee": "赔付承诺",
     "terminology": "术语与种水描述",
 }
@@ -125,6 +126,12 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
         {"text": "我不跟同行比价，只说这件的实际成色和证书；你觉得值再拍，收到不满意可以退。",
          "note": "不贬低同行，也不做无法举证的低价对比", "need": []},
     ],
+    "qualification": [
+        {"text": "货源从哪来，我不口头说；授权书、进货凭证和证书都在链接里，你自己核。",
+         "note": "把独家/直供换成可核验的授权与进货凭证", "need": []},
+        {"text": "货源和证书我按实际能拿出的说，不打包票；你收到后可以去复检，不符合可以退。",
+         "note": "不空口保证货源，用凭证和复检兜住", "need": []},
+    ],
     "guarantee": [
         {"text": "支持复检：收到后你自己去检，检出不是天然翡翠，我全额退，运费我出。",
          "note": "把赔付倍数换成可执行的无条件退", "need": []},
@@ -163,6 +170,10 @@ def _hit_bucket(category: str, match: str) -> str:
     if category == "翡翠-升值/捡漏诱导" and re.search(
             r"找不到第二|买不到第二|仅此一件|孤品|绝品|少一颗|少一件|有钱买不到", match or ""):
         return "absolute"
+    if category == "资质与引证（需举证）":
+        if re.search(r"假一赔|赔.{0,2}[一二三四五六七八九十百千万0-9]+\s*倍|赔付", match or ""):
+            return "guarantee"
+        return "qualification"
     return _BUCKET_OF.get(category, "absolute")
 
 

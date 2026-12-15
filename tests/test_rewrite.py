@@ -22,7 +22,7 @@ PLANTED = [
 
 REQUIRED_BUCKETS = [
     "absolute", "scarcity", "appreciation", "offsite",
-    "engagement", "superstition", "comparison", "guarantee", "deadline",
+    "engagement", "superstition", "comparison", "guarantee", "deadline", "qualification",
 ]
 
 
@@ -151,6 +151,30 @@ def test_raw_stone_gamble_claim_prioritised_over_quality():
         or "涨不涨" in opts[0]["text"]
         or "不适合炒" in opts[0]["text"]
     ), opts
+
+
+def test_qualification_claim_gets_source_proof_rewrite():
+    """v1.15：独家货源/国检证书/矿区直供，改法要落到授权与进货凭证。"""
+    for sentence in (
+        "每一件都是独家货源",
+        "附带国检证书",
+        "全部来自缅甸矿区直供",
+    ):
+        detected = engine.detect(sentence, "jadeite", "douyin")
+        opts = rewrite_lib.rewrite_options(sentence, detected["hits"])
+        assert opts, sentence
+        assert opts[0]["bucket"] == "资质 / 货源举证", (sentence, opts)
+        assert "授权书" in opts[0]["text"] or "进货凭证" in opts[0]["text"], opts
+
+
+def test_fake_compensation_still_gets_refund_rewrite():
+    """赔付倍数不能被“货源举证”抢走，仍要给复检/退款说法。"""
+    sentence = "不是A货我赔你十倍"
+    detected = engine.detect(sentence, "jadeite", "douyin")
+    opts = rewrite_lib.rewrite_options(sentence, detected["hits"])
+    assert opts
+    assert opts[0]["bucket"] == "赔付承诺", opts
+    assert "复检" in opts[0]["text"] or "退" in opts[0]["text"], opts
 
 
 def test_price_deadline_gets_deadline_rewrites():
