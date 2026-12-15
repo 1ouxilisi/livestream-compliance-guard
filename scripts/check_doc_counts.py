@@ -91,6 +91,41 @@ def check_capability_doc() -> list[str]:
     return problems
 
 
+SITE = "https://raw.githubusercontent.com/1ouxilisi/1ouxilisi.github.io/main/"
+
+
+def check_site() -> list[str]:
+    """对外页面上的 pytest 数 / lcg 版本号，必须等于本仓库实值。需要联网。"""
+    import urllib.request
+
+    _, _, _, _ = rule_counts()
+    ver = actual_version()
+    problems = []
+    if not ACTUAL_TESTS:
+        ACTUAL_TESTS.append(collected_tests())
+    n = ACTUAL_TESTS[0]
+    for page, pats in {
+        "index.html": [r"(\d+) 项 pytest", r"v(0\.\d+\.\d+) · \d+ 项测试"],
+        "portfolio-en.html": [r"(\d+) pytest", r"v(0\.\d+\.\d+) · \d+ tests"],
+    }.items():
+        try:
+            html = urllib.request.urlopen(SITE + page, timeout=30).read().decode("utf-8", "ignore")
+        except Exception as e:  # noqa: BLE001
+            problems.append(f"{page} 取不到：{e}")
+            continue
+        for claim in re.findall(pats[0], html):
+            ok = int(claim) == n
+            print(f"  {'ok ' if ok else 'BAD'} {page} pytest {claim}")
+            if not ok:
+                problems.append(f"{page} 写 pytest {claim}，实际 {n}")
+        for v in set(re.findall(pats[1], html)):
+            ok = v == ver
+            print(f"  {'ok ' if ok else 'BAD'} {page} 版本 v{v}")
+            if not ok:
+                problems.append(f"{page} 写 v{v}，实际 v{ver}")
+    return problems
+
+
 def main() -> int:
     readme = _read("README.md")
     pyproject = _read("pyproject.toml")
@@ -130,6 +165,8 @@ def main() -> int:
 
     if ACTUAL_TESTS:
         problems.extend(check_capability_doc())
+    if "--site" in sys.argv:
+        problems.extend(check_site())
     elif not ACTUAL_TESTS:
         _, _, gr, gp = rule_counts()
         print(f"（未加 --run，跳过单测比对；规则实值 全局 {gr}/{gp}）")
