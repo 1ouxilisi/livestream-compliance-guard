@@ -54,6 +54,7 @@ from .audit_page import (
     split_script,
 )
 from .brand import BRAND
+from .check_page import render_check_page
 from .demo_page import DEMO_HTML
 from .keys import (
     DEFAULT_KEYS_FILE,
@@ -131,6 +132,10 @@ async def app_page(request) -> HTMLResponse:  # noqa: ARG001
 
 async def pricing_page(request) -> HTMLResponse:  # noqa: ARG001
     return HTMLResponse(render_pricing_html())
+
+
+async def check_page(request) -> HTMLResponse:  # noqa: ARG001
+    return HTMLResponse(render_check_page())
 
 
 async def audit_page(request) -> HTMLResponse:
@@ -687,6 +692,7 @@ def build_app(token: "str | list[str] | None" = None,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route("/", root_redirect, methods=["GET"]))
     app.router.routes.insert(0, Route("/app", app_page, methods=["GET"]))
+    app.router.routes.insert(0, Route("/check", check_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/pricing", pricing_page, methods=["GET"]))
     app.router.routes.insert(0, Route(_DEMO_PATH, demo_page, methods=["GET"]))
     app.router.routes.insert(0, Route("/healthz", healthz, methods=["GET"]))
