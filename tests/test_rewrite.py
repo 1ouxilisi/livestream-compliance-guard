@@ -288,6 +288,7 @@ def test_templates_do_not_invent_shipping_or_refund_promises():
     blob = json.dumps(_TEMPLATES, ensure_ascii=False)
     for phrase in ("48 小时", "全额退", "运费我", "包退换", "收到不满意可以退"):
         assert phrase not in blob, phrase
+    assert "{a}这批" not in blob, "商品短语已含“这批”，模板不能再拼一次"
 
 
 def test_report_prefers_grade_aware_rewrite():
