@@ -190,6 +190,14 @@ def rewrite_options(text: str, hits: list[dict[str, Any]], limit: int = 2) -> li
             buckets.append(bucket)
     buckets.sort(key=lambda b: _BUCKET_ORDER.index(b) if b in _BUCKET_ORDER else 99)
 
+    # 原石“切涨率/切涨/切垮”是收益暗示，不是品级措辞；即使同句有“老坑”，
+    # 也先把改法落到“不承诺会涨”，否则商家拿到的仍是答非所问的品级句。
+    if re.search(r"切涨|切垮|涨率|赌涨", text or "") and "appreciation" in buckets:
+        front = [b for b in buckets if b in ("offsite", "engagement")]
+        buckets = front + ["appreciation"] + [
+            b for b in buckets if b not in front and b != "appreciation"
+        ]
+
     filled: dict[str, list[str]] = {}
     for bucket in buckets:
         for template in _TEMPLATES.get(bucket, []):

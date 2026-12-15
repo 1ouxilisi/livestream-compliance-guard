@@ -137,6 +137,22 @@ def test_quality_claim_prioritised_over_appreciation():
     assert "不承诺它会涨" not in opts[0]["text"]
 
 
+def test_raw_stone_gamble_claim_prioritised_over_quality():
+    """v1.14：切涨率不足5% 是收益暗示，不能只按“老坑”改成品级句。"""
+    sentence = "原料是老坑莫西沙料，原石切涨率不足 5%，现在矿区已经封矿。"
+    detected = engine.detect(sentence, "jadeite", "douyin")
+    assert detected["risk_level"] == "high", detected
+    assert any("切涨" in str(h.get("match") or "") for h in detected["hits"]), detected["hits"]
+    opts = rewrite_lib.rewrite_options(sentence, detected["hits"])
+    assert opts, "应给出可照念的改写"
+    assert opts[0]["bucket"] == "升值承诺", opts
+    assert (
+        "不承诺它会涨" in opts[0]["text"]
+        or "涨不涨" in opts[0]["text"]
+        or "不适合炒" in opts[0]["text"]
+    ), opts
+
+
 def test_price_deadline_gets_deadline_rewrites():
     """v1.13：仅限今天/明天涨价 不能拿“不跟同行比价”来搪塞。"""
     sentence = "这个价格仅限今天，明天就涨价"
