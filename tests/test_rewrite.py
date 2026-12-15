@@ -217,3 +217,17 @@ def test_custom_no_return_gets_after_sales_rewrite():
     assert opts, sentence
     assert opts[0]["bucket"] == "售后 / 退换说明", opts
     assert "七天无理由" in opts[0]["text"] or "确认" in opts[0]["text"], opts
+
+
+def test_mall_price_comparison_gets_proof_rewrite():
+    """v1.18：'比商场低'没有给出对方实际售价，走价格举证，不跟着比价。"""
+    sentence = "价格比商场低，性价比高。"
+    detected = engine.detect(sentence, "jadeite", "douyin")
+    assert detected["risk_level"] == "medium", detected
+    assert any(
+        h["category"] == "价格表述（需举证）" for h in detected["hits"]
+    ), detected["hits"]
+    opts = rewrite_lib.rewrite_options(sentence, detected["hits"])
+    assert opts, sentence
+    assert opts[0]["bucket"] == "比价 / 价格举证", opts
+    assert "外面的标价" in opts[0]["text"], opts

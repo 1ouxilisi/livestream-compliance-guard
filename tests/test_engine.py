@@ -296,8 +296,8 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # v1.17：新增售后限制规则；19 规则 / 73 替换
-    assert m["version"] == "v1.17"
+    # v1.18：补商场/专柜比价；19 规则 / 73 替换
+    assert m["version"] == "v1.18"
     assert m["core_rule_count"] == 19
     assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件
