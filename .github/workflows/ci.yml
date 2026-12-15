@@ -36,6 +36,10 @@ jobs:
       - name: pytest unit tests
         run: python -m pytest -q
 
+      # 文档里的 pytest 条数 / 版本号必须等于仓库实际值，防止对外数字随迭代漂移
+      - name: Doc numbers match the repo
+        run: python scripts/check_doc_counts.py --run
+
       # 打包守门：构建 wheel 并解包断言规则词库随包打入，防止独立安装后引擎加载空词库
       - name: Build wheel and verify rule lexicon bundled
         run: |
