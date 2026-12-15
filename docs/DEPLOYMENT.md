@@ -45,6 +45,8 @@
 | `LCG_AUDIT_LOG` | 审计留痕路径：`.jsonl`/`.json`/普通路径 = JSONL 文本；`.db`/`.sqlite`/`.sqlite3` 或 `:memory:` = SQLite；不设置则不落盘 | 空（关闭） |
 | `LCG_AUDIT_REDACT` | `1` 时审计不记录原始话术，仅留长度与截断命中片段 | `0` |
 | `LCG_FEEDBACK_LOG` | 反馈留痕路径，后端分流同 `LCG_AUDIT_LOG`；不设置则不落盘 | 空（关闭） |
+| `LCG_STATS_PATH` | 首触/报告页事件计数路径：`.db/.sqlite/.sqlite3` 或 `:memory:` = SQLite；其余 = JSONL；不设置则回退 `LCG_STORE_DSN`，再回退进程内存 | 空（内存） |
+| `LCG_STATS_TOKEN` | `/stats` 只读统计接口的访问令牌；不设置则接口关闭（403）。支持 `?token=` 或 `X-Stats-Token` | 空（关闭） |
 
 非法配置（未知 provider、非正超时、负单价 / 负预算）会回退安全默认值并写入 `LLMConfig.warnings`，不会让服务崩溃。
 

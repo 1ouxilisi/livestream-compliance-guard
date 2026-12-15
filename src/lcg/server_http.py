@@ -21,6 +21,7 @@ lcg.server_http —— 远程 MCP（Streamable HTTP）入口，含健康检查�
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import time
@@ -39,7 +40,7 @@ from starlette.responses import (
 from starlette.routing import Route
 from starlette.staticfiles import StaticFiles
 
-from . import __version__, pipeline, request_ctx, rules_store
+from . import __version__, feedback, pipeline, request_ctx, rules_store, stats
 from .app_page import render_app_html
 from .audit_page import (
     MAX_CHARS as AUDIT_MAX_CHARS,
@@ -73,6 +74,8 @@ _DEMO_PATH = "/demo"
 _DEMO_API_PATH = "/demo/analyze"
 _ANNOTATE_PATH = "/api/annotate"
 _AUDIT_PATH = "/audit"
+_FEEDBACK_PATH = "/feedback"
+_STATS_PATH = "/stats"
 
 # 公开路径：探活与演示页免鉴权；其余（含 /mcp）在配置了 Key 后必须带 Bearer。
 _PUBLIC_PATHS = {
@@ -101,6 +104,11 @@ _audit_windows: dict[str, list[float]] = {}
 _ANNOTATE_RATE_LIMIT = 120
 _ANNOTATE_RATE_WINDOW = 60.0
 _annotate_windows: dict[str, list[float]] = {}
+
+# 商家“敢念/不敢念”反馈：轻量、防刷，不存原文。
+_FEEDBACK_RATE_LIMIT = 30
+_FEEDBACK_RATE_WINDOW = 60.0
+_feedback_windows: dict[str, list[float]] = {}
 
 # 生产接口：单条 / 批量统一走 /v1/compliance/check，纯规则（不调模型，不消耗 token 预算）
 _REST_PATH = "/v1/compliance/check"
@@ -135,6 +143,7 @@ async def pricing_page(request) -> HTMLResponse:  # noqa: ARG001
 
 
 async def check_page(request) -> HTMLResponse:  # noqa: ARG001
+    stats.record("check_view", source="check")
     return HTMLResponse(render_check_page())
 
 
@@ -143,6 +152,7 @@ async def audit_page(request) -> HTMLResponse:
         return HTMLResponse(build_audit_report(
             SAMPLE_SCRIPT, industry="jadeite", platform="douyin",
             title="示例：瑞丽翡翠直播间"))
+    stats.record("audit_view", source="audit")
     return HTMLResponse(render_audit_form())
 
 
@@ -172,6 +182,19 @@ def _annotate_rate_ok(client: str) -> bool:
     return True
 
 
+def _feedback_rate_ok(client: str) -> bool:
+    now = time.monotonic()
+    window = _feedback_windows.setdefault(client, [])
+    window[:] = [t for t in window if now - t < _FEEDBACK_RATE_WINDOW]
+    if len(window) >= _FEEDBACK_RATE_LIMIT:
+        return False
+    window.append(now)
+    if len(_feedback_windows) > 4096:
+        for key in [k for k, v in _feedback_windows.items() if not v]:
+            _feedback_windows.pop(key, None)
+    return True
+
+
 async def audit_submit(request) -> HTMLResponse:
     """公开体检报告：表单 POST，纯规则、限流、无持久化。"""
     client = getattr(getattr(request, "client", None), "host", "") or "anonymous"
@@ -184,17 +207,56 @@ async def audit_submit(request) -> HTMLResponse:
     industry = (form.get("industry") or ["general"])[0] or "general"
     platform = (form.get("platform") or ["douyin"])[0] or "douyin"
     title = (form.get("title") or [""])[0]
+    source = (form.get("source") or [""])[0]
+    if not source:
+        source = "check" if title == "3句快检" else "audit"
+    meta: dict[str, Any] = {}
     try:
         report = build_audit_report(script, industry=industry,
-                                    platform=platform, title=title)
+                                    platform=platform, title=title, meta_out=meta)
     except ValueError as exc:
         return HTMLResponse(render_audit_form(str(exc)), status_code=400)
+    stats.record("audit_submit", source=source, **meta)
     return HTMLResponse(report)
 
 
 async def root_redirect(request) -> RedirectResponse:  # noqa: ARG001
     """打开域名就是 App 首页；定价页从底部 tab 进入。"""
     return RedirectResponse("/app", status_code=302)
+
+
+async def feedback_submit(request) -> JSONResponse:
+    """报告里的“这句敢念/不敢念”；只记句号、类别和票型，不存原文。"""
+    client = getattr(getattr(request, "client", None), "host", "") or "anonymous"
+    if not _feedback_rate_ok(client):
+        return JSONResponse({"ok": False, "error": "rate_limited"}, status_code=429)
+    raw_body = await request.body()
+    form = parse_qs(raw_body.decode("utf-8", errors="replace"))
+    vote = (form.get("vote") or [""])[0].strip()
+    if vote not in ("yes", "no"):
+        return JSONResponse({"ok": False, "error": "invalid_vote"}, status_code=400)
+    seq = (form.get("seq") or [""])[0].strip()[:8]
+    category = (form.get("category") or [""])[0].strip()[:80]
+    level = (form.get("level") or [""])[0].strip()[:16]
+    stats.record("feedback", source="report", vote=vote, seq=seq,
+                 category=category, level=level)
+    # 可选落盘：配置了 LCG_FEEDBACK_LOG 才会写；没配置就只留在计数里。
+    feedback.submit(text="", industry="", platform="", reported_risk=level,
+                    feedback="review", note=f"merchant_vote:{vote}",
+                    category=category)
+    return JSONResponse({"ok": True})
+
+
+async def stats_page(request) -> JSONResponse:
+    """首触漏斗只读视图；必须设置 LCG_STATS_TOKEN 才开放。"""
+    expected = (os.environ.get("LCG_STATS_TOKEN") or "").strip()
+    if not expected:
+        return JSONResponse({"ok": False, "error": "stats_disabled"}, status_code=403)
+    provided = (request.query_params.get("token")
+                or request.headers.get("x-stats-token") or "").strip()
+    if not hmac.compare_digest(provided, expected):
+        return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+    return JSONResponse({"ok": True, **stats.summary()})
 
 
 async def demo_page(request) -> HTMLResponse:  # noqa: ARG001
@@ -680,6 +742,10 @@ def build_app(token: "str | list[str] | None" = None,
     # 每次构建全新 FastMCP 实例：Streamable HTTP 会话管理器每实例只能启动一次
     app = create_mcp().streamable_http_app()
     # 探活与演示页置于 MCP 路由之前（路径不冲突），且不经过 Bearer 鉴权
+    app.router.routes.insert(0, Route(_FEEDBACK_PATH, feedback_submit,
+                                      methods=["POST"]))
+    app.router.routes.insert(0, Route(_STATS_PATH, stats_page,
+                                      methods=["GET"]))
     app.router.routes.insert(0, Route(_AUDIT_PATH, audit_submit,
                                       methods=["POST"]))
     app.router.routes.insert(0, Route(_AUDIT_PATH, audit_page,

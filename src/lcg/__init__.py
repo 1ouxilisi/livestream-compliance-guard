@@ -39,7 +39,7 @@ from .rules_store import (
     replacements,
 )
 
-__version__ = "0.19.11"
+__version__ = "0.19.12"
 
 __all__ = [
     "__version__",

@@ -35,7 +35,7 @@ def test_templates_do_not_trigger_high_or_medium_rules():
     """改写句自己不能又是违规句；否定句里出现禁用词也算命中，所以模板刻意避开。"""
     for bucket, items in rewrite_lib._TEMPLATES.items():
         for item in items:
-            sentence = item["text"].format(a="这只手镯", p="999 元", n="48")
+            sentence = item["text"].format(a="这只手镯", p="999 元", n="48", g="品级我不打包票")
             result = engine.detect(sentence, "jadeite", "douyin")
             assert result["risk_level"] in ("clean", "low"), (
                 bucket, sentence, [h["category"] for h in result["hits"]])
@@ -231,3 +231,49 @@ def test_mall_price_comparison_gets_proof_rewrite():
     assert opts, sentence
     assert opts[0]["bucket"] == "比价 / 价格举证", opts
     assert "外面的标价" in opts[0]["text"], opts
+
+
+def test_variants_rotate_without_changing_default():
+    """variant 只换起点，不改变默认第一句；同一桶的两句可以拿到不同说法。"""
+    sentence = "价格比商场低，性价比高。"
+    hits = engine.detect(sentence, "jadeite", "douyin")["hits"]
+    base = rewrite_lib.rewrite_options(sentence, hits)
+    alt = rewrite_lib.rewrite_options(sentence, hits, variant=2)
+    assert base[0]["text"] == rewrite_lib.rewrite_options(sentence, hits)[0]["text"]
+    assert base[0]["text"] != alt[0]["text"]
+
+
+def test_report_deduplicates_first_rewrites():
+    """同一份报告里，不能两句都改成同一句“可以照这句念”。"""
+    import json
+    html = build_audit_report(
+        "这个价在外面商场至少卖三万，今天直播间只要 3999。\n"
+        "价格比商场低，性价比高。",
+        industry="jadeite", platform="douyin")
+    marker = 'id="draftData">'
+    start = html.index(marker) + len(marker)
+    end = html.index("</script>", start)
+    data = json.loads(html[start:end])
+    says = [item["say"][0] for item in data if item["say"]]
+    assert len(says) >= 2, data
+    assert len(says) == len(set(says)), says
+
+
+def test_grade_rewrite_avoids_repeating_trigger_words():
+    """改写句不能把“帝王绿/收藏级”原样再说一遍，否则自己又命中。"""
+    sentence = "帝王绿，无棉无裂，收藏级，买到就是赚到"
+    hits = engine.detect(sentence, "jadeite", "douyin")["hits"]
+    text = rewrite_lib.rewrite_options(sentence, hits, variant=2)[0]["text"]
+    assert "帝王绿" not in text and "收藏级" not in text, text
+    assert "色级" in text or "品级" in text or "棉裂" in text, text
+    assert engine.detect(text, "jadeite", "douyin")["risk_level"] in ("clean", "low")
+
+
+def test_report_has_sentence_count_and_rewrite_self_check():
+    html = build_audit_report(
+        "这个价在外面商场至少卖三万，今天直播间只要 3999。\n"
+        "价格比商场低，性价比高。",
+        industry="jadeite", platform="douyin")
+    assert "复检时系统会按标点再切分" in html
+    assert "改写自检" in html
+    assert "重复 0 句" in html

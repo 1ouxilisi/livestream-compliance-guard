@@ -91,6 +91,7 @@ def render_check_page() -> str:
       <input type="hidden" name="industry" value="jadeite">
       <input type="hidden" name="platform" value="douyin">
       <input type="hidden" name="title" value="3句快检">
+      <input type="hidden" name="source" value="check">
       <div class="check-actions">
         <button class="btn check-submit" type="submit">免费标这 3 句</button>
         <button class="check-sample" type="button" onclick="fillCheckSample()">填入示例</button>

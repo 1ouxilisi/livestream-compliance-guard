@@ -80,12 +80,22 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
          "note": "去掉最高级，改成可举证的客观描述", "need": []},
         {"text": "{a}的品级我不打包票，成色你看实拍和证书，收到不满意可以退。",
          "note": "把品级断言换成实拍 + 可退", "need": []},
+        {"text": "{g}；色和种水我按自然光实拍讲，证书和实拍都在链接里，你按实物判断。",
+         "note": "保留色/种水卖点，把品级断言换成实拍与证书", "need": []},
+        {"text": "{g}；喜欢这个色和工再拍，收到不满意可以退。",
+         "note": "不把品级说死，保留颜色和工艺的吸引力", "need": []},
+        {"text": "{a}今天 {p}，价格就这一个，不搞先涨后降；{g}，成色以证书和实拍为准。",
+         "note": "报实价，品级不口头定，用证书和实拍支撑", "need": ["price"]},
     ],
     "scarcity": [
         {"text": "{a}这批到货就这些，卖完要等下批，具体我在库存里写清楚。",
          "note": "把紧迫感换成真实到货情况", "need": []},
         {"text": "这批数量不多，我不催，合适的再拍；48 小时内发货。",
          "note": "不喊最后几单，只说到货和发货时效", "need": []},
+        {"text": "这批就这些货，卖完我按实际库存说；喜欢的再拍，48 小时内发货。",
+         "note": "把紧迫感换成可核对的库存与发货时效", "need": []},
+        {"text": "数量我按库存报，不催单；48 小时内发货，售后在直播间找我。",
+         "note": "不制造抢购，只报库存、发货和售后", "need": []},
     ],
     "deadline": [
         {"text": "价格按链接里当时显示的走，我不设限时倒计时；你什么时候拍，都按当时标价。",
@@ -100,6 +110,10 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
          "note": "把投资话术改成佩戴价值", "need": ["price"]},
         {"text": "涨不涨谁也说不准，我不做这种承诺；{a}的成色和工艺摆在这，你自己看。",
          "note": "不预测行情，把判断权交回买家", "need": []},
+        {"text": "这件适不适合你，看喜不喜欢；行情我不预测，价格和证书都在链接里。",
+         "note": "把投资判断换成佩戴判断，不预测行情", "need": []},
+        {"text": "行情我不预测；{a}的色和工你按实拍看，喜欢再拍。",
+         "note": "不承诺升值，保留颜色和工艺卖点", "need": []},
     ],
     "offsite": [
         {"text": "所有下单都在直播间小黄车里，售后也在这里找我。",
@@ -131,12 +145,20 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
          "note": "没有具体报价时，回到成色与举证", "need": []},
         {"text": "我不跟同行比价，只说这件的实际成色和证书；你觉得值再拍，收到不满意可以退。",
          "note": "不贬低同行，也不做无法举证的低价对比", "need": []},
+        {"text": "外面的标价我不比，这件的价和证书都在链接里，你觉得值再拍。",
+         "note": "不拿外部标价做锚点，只留自己的价和证书", "need": []},
+        {"text": "我不拿外面的标价做锚点，只报这件的实价：{p}，证书在链接里。",
+         "note": "不设划线价，只报自己的实价", "need": ["price"]},
+        {"text": "价格我不跟同行比，成色和证书你自己看；收到不满意可以退。",
+         "note": "不贬低同行，把判断交回成色和证书", "need": []},
     ],
     "qualification": [
         {"text": "货源从哪来，我不口头说；授权书、进货凭证和证书都在链接里，你自己核。",
          "note": "把独家/直供换成可核验的授权与进货凭证", "need": []},
         {"text": "货源和证书我按实际能拿出的说，不打包票；你收到后可以去复检，不符合可以退。",
          "note": "不空口保证货源，用凭证和复检兜住", "need": []},
+        {"text": "货源我不空口说，授权书、进货凭证、证书都放链接里；你核完再拍。",
+         "note": "把货源说法落到可核验的授权、凭证和证书", "need": []},
     ],
     "after_sales": [
         {"text": "定制款下单前我会把款式、尺寸和退换规则写清楚，你确认了再拍；"
@@ -145,6 +167,9 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
         {"text": "定制商品按你确认的款式和尺寸制作；"
                  "非定制商品支持七天无理由，具体以商品页的退换说明为准。",
          "note": "定制先确认，非定制按页面规则退换", "need": []},
+        {"text": "定制款先把款式、尺寸、退换规则确认清楚；"
+                 "非定制款按页面支持七天无理由。",
+         "note": "把不退不换拆成下单前确认 + 非定制七天无理由", "need": []},
     ],
     "guarantee": [
         {"text": "支持复检：收到后你自己去检，检出不是天然翡翠，我全额退，运费我出。",
@@ -157,6 +182,8 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
          "note": "术语同步给口径，降低品相争议", "need": []},
         {"text": "{a}的种水、颜色我都在自然光下拍给你看，收到可复检，不满意可以退。",
          "note": "用实拍和复检兜住主观描述", "need": []},
+        {"text": "颜色和种水以自然光实拍为准，屏幕有色差；证书随货发，收到可复检。",
+         "note": "先给色差预期，再用证书和复检兜住", "need": []},
     ],
 }
 
@@ -173,6 +200,32 @@ def extract_price(text: str) -> str:
     """取原句里的第一个报价（2～6 位数字），带"元"；没有就返回空串。"""
     m = re.search(r"(\d{2,6})(?:\s*(?:元|块|rmb|RMB))?", text or "")
     return f"{m.group(1)} 元" if m else ""
+
+
+def _grade_note(text: str) -> str:
+    """把“帝王绿/收藏级/无棉无裂”这类品级断言换成不口头定品的说法。
+
+    不能直接在改写句里重复“帝王绿/收藏级/孤品”：规则对这类词是
+    “见词即命中”，哪怕是否定句也会被判风险。因此只保留“色级/品级/
+    棉裂/是不是只有这一件”这类可核验的说法。
+    """
+    t = text or ""
+    high_color = bool(re.search(r"帝王绿|阳绿|玻璃种|高冰|(?<!糯)冰种", t))
+    grade = bool(re.search(r"收藏级|传家级|博物馆级", t))
+    flaw = bool(re.search(r"无棉无裂|完美无瑕|无瑕疵|一点棉都没有", t))
+    only = bool(re.search(r"孤品|仅此一件|找不到第二|绝品|少一颗|少一件", t))
+    clauses: list[str] = []
+    if high_color and grade:
+        clauses.append("色级和品级我不口头定")
+    elif high_color:
+        clauses.append("这个色级我不口头定")
+    elif grade:
+        clauses.append("这个品级我不口头定")
+    if flaw:
+        clauses.append("棉裂情况我按实拍说")
+    if only:
+        clauses.append("是不是只有这一件，我不口头说")
+    return "；".join(clauses) if clauses else "品级我不打包票"
 
 
 def _hit_bucket(category: str, match: str) -> str:
@@ -196,14 +249,19 @@ def _fill(template: dict[str, Any], text: str) -> str | None:
     price = extract_price(text)
     if "price" in need and not price:
         return None
-    return str(template["text"]).format(a=item_phrase(text), p=price or "实价", n="")
+    return str(template["text"]).format(
+        a=item_phrase(text), p=price or "实价", n="", g=_grade_note(text))
 
 
-def rewrite_options(text: str, hits: list[dict[str, Any]], limit: int = 2) -> list[dict[str, str]]:
+def rewrite_options(text: str, hits: list[dict[str, Any]], limit: int = 2,
+                    variant: int = 0) -> list[dict[str, str]]:
     """按命中的风险类型，给出 1～2 句可以直接照念的替代说法。
 
     先给每个问题类型的第一句；不够 limit 时再补同类型的第二句，
     这样一句话只犯一个毛病时也能拿到两个说法可选。
+
+    variant 用来在同一份报告里换一套说法：不同句子即使命中同一个桶，
+    也会从不同模板起头，避免“两句话改成同一句”的机械感。
     """
     if not text:
         return []
@@ -229,6 +287,13 @@ def rewrite_options(text: str, hits: list[dict[str, Any]], limit: int = 2) -> li
             body = _fill(template, text)
             if body:
                 filled.setdefault(bucket, []).append(body)
+
+    # 同一个桶里句子多时，按 variant 轮换模板起点；默认 variant=0 保持旧行为。
+    shift_base = max(0, int(variant or 0))
+    for bucket, bodies in filled.items():
+        if bodies:
+            shift = shift_base % len(bodies)
+            filled[bucket] = bodies[shift:] + bodies[:shift]
 
     options: list[dict[str, str]] = []
     seen: set[str] = set()

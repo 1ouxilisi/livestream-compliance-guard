@@ -237,6 +237,21 @@ DRAFT_JS = r"""<script>
       else if(e.key==='Escape'){closeTpFn();}
     });
   }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest?e.target.closest('.vote button'):null;
+    if(!b)return;
+    var wrap=b.closest('.vote');if(!wrap)return;
+    var seq=wrap.getAttribute('data-seq')||'',cat=wrap.getAttribute('data-cat')||'';
+    var vote=b.getAttribute('data-vote')||'';
+    var msg=wrap.querySelector('em');
+    wrap.querySelectorAll('button').forEach(function(x){x.disabled=true;});
+    if(msg)msg.textContent='记下了';
+    fetch('/feedback',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({seq:seq,vote:vote,category:cat})})
+      .then(function(r){return r.json();})
+      .then(function(j){if(msg)msg.textContent=j&&j.ok?'记下了':'没记上';})
+      .catch(function(){if(msg)msg.textContent='没记上';});
+  });
   updateStat();
 })();
 </script>"""
@@ -478,12 +493,42 @@ def _result_rows(segments: list[str], industry: str, platform: str) -> list[dict
     return rows
 
 
-def _speakable(text: str, hits: list[dict[str, Any]]) -> list[dict[str, str]]:
+def _speakable(text: str, hits: list[dict[str, Any]], variant: int = 0) -> list[dict[str, str]]:
     """按话术类型给出可直接照念的替代句；失败时静默降级为空。"""
     try:
-        return rewrite_lib.rewrite_options(text, hits or [])
+        return rewrite_lib.rewrite_options(text, hits or [], variant=variant)
     except Exception:
         return []
+
+
+def _attach_say_options(rows: list[dict[str, Any]]) -> None:
+    """给每行挂一份固定的改写选项，避免报告、表格、改稿三处各取一套。
+
+    同一份报告里，第一句改写不能重复：如果按句号轮到的模板已被用过，
+    就往后换一套；换不到才退回原选项。这样商家不会在同一场稿里看到
+    两句一模一样的“可以照这句念”。
+    """
+    used: set[str] = set()
+    for row in rows:
+        row["say_options"] = []
+        if row.get("risk_level") == "clean":
+            continue
+        text = str(row.get("text") or "")
+        hits = row.get("hits") or []
+        base = int(row.get("seq") or 0)
+        options: list[dict[str, str]] = []
+        for attempt in range(8):
+            candidate = _speakable(text, hits, variant=base + attempt)
+            if not candidate:
+                break
+            if candidate[0]["text"] not in used:
+                options = candidate
+                break
+        if not options:
+            options = _speakable(text, hits, variant=base)
+        if options:
+            used.add(options[0]["text"])
+        row["say_options"] = options
 
 
 def _say_block(options: list[dict[str, str]], seq: int | None = None) -> str:
@@ -509,7 +554,16 @@ def _say_block(options: list[dict[str, str]], seq: int | None = None) -> str:
         if note and note not in notes:
             notes.append(note)
     note_html = f'<p class="say-note">改写思路：{_esc("；".join(notes))}</p>' if notes else ""
-    return f'<div class="say"><div class="say-h">可以照这句念</div>{items}{note_html}</div>'
+    vote_html = ""
+    if seq is not None and options:
+        category = str(options[0].get("bucket") or "")
+        vote_html = (
+            f'<div class="vote" data-seq="{seq}" data-cat="{_esc(category)}">'
+            '<span>这句你敢念吗？</span>'
+            '<button type="button" data-vote="yes">敢念</button>'
+            '<button type="button" data-vote="no">不敢念</button><em></em></div>')
+    return (f'<div class="say"><div class="say-h">可以照这句念</div>{items}{note_html}'
+            f'{vote_html}</div>')
 
 
 def _contact_block() -> str:
@@ -552,7 +606,7 @@ def _top_fixes(rows: list[dict[str, Any]], industry: str, platform: str) -> str:
     cards = []
     for row in flagged[:5]:
         hits = row.get("hits") or []
-        say_block = _say_block(_speakable(str(row["text"]), hits), int(row["seq"]))
+        say_block = _say_block(row.get("say_options") or [], int(row["seq"]))
         hit_blocks = []
         seen = set()
         for hit in hits:
@@ -608,7 +662,7 @@ def _review_table(rows: list[dict[str, Any]]) -> str:
             if s_text and s_text not in suggestions:
                 suggestions.append(s_text)
         suggestion = "<br>".join(suggestions)
-        options = _speakable(str(row["text"]), hits)
+        options = row.get("say_options") or []
         if options:
             suggestion = "<br>".join(_esc(o["text"]) for o in options)
         body.append(f'''<tr>
@@ -646,6 +700,10 @@ h2{font-size:18px;margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid 
 .say-item{margin:7px 0;font-size:14.5px;line-height:1.7}
 .say-tag{display:inline-block;font-size:11px;color:#fff;background:var(--brand);border-radius:6px;padding:1px 6px;margin-right:7px;vertical-align:1px;letter-spacing:.02em}
 .say-note{color:var(--muted);font-size:12.5px;margin:8px 0 0;line-height:1.6}
+.vote{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;color:var(--muted)}
+.vote button{border:1px solid var(--line);background:#fff;color:var(--brand);border-radius:999px;padding:3px 10px;font:inherit;font-size:12px;cursor:pointer}
+.vote button:hover{border-color:var(--brand)}
+.vote em{font-style:normal;color:var(--brand);font-size:12px}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
 th{background:var(--panel);font-weight:600}td.num{text-align:center;color:var(--muted);width:34px}th:nth-child(1){width:44px}
 th:nth-child(3),td:nth-child(3){width:74px}th:nth-child(4),td:nth-child(4){width:146px}
@@ -661,7 +719,7 @@ th:nth-child(3),td:nth-child(3){width:74px}th:nth-child(4),td:nth-child(4){width
 .contact-qr img{width:150px;height:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:12px;padding:5px}
 .contact-qr p{margin:0;color:var(--muted);font-size:13px}
 .contact-wechat{font-size:14px}
-.note{color:var(--muted);font-size:12.5px;margin-top:10px}
+.note{color:var(--muted);font-size:12.5px;margin-top:10px}.note.warn{color:#b45309}
 .dev-link{font-size:12px}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 textarea{width:100%;min-height:230px;padding:15px 16px;border:1px solid #d6dfd9;border-radius:14px;font:14px/1.8 inherit;resize:vertical;background:#fbfcfa;transition:border-color .15s,box-shadow .15s}
@@ -828,6 +886,7 @@ def render_audit_form(error: str = "") -> str:
 <p class="meta">粘贴整场话术（换行或句号都能切句，最多 {MAX_CHARS} 字），直接生成可打印、可转发的合规体检报告。纯规则、服务端判定、不传第三方 AI、原文不落库。</p>
 {error_block}
 <form method="post" action="/audit">
+  <input type="hidden" name="source" value="audit">
   <div class="audit-grid">
     <div class="audit-main">
       <textarea name="script" maxlength="{MAX_CHARS}" required placeholder="示例：&#10;全网最低价，最后一天&#10;原价999，今天只要99&#10;加微信私下转账更便宜"></textarea>
@@ -869,7 +928,8 @@ function fillSample(){{
 </body></html>'''
 
 
-def build_audit_report(raw: str, industry: str = "general", platform: str = "douyin", title: str = "") -> str:
+def build_audit_report(raw: str, industry: str = "general", platform: str = "douyin",
+                       title: str = "", meta_out: dict[str, Any] | None = None) -> str:
     text = (raw or "").strip()
     if not text:
         raise ValueError("请至少粘贴一句直播话术。")
@@ -881,6 +941,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     segments = all_segments[:MAX_SEGMENTS]
     truncated = len(all_segments) > MAX_SEGMENTS
     rows = _result_rows(segments, industry, platform)
+    _attach_say_options(rows)
     summary = aggregator.summarize(rows)
     meta = rules_store.meta()
     rules_version = str(meta.get("version") or "v1.18")
@@ -908,8 +969,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
                    if contact else "")
     draft_items = []
     for row in rows:
-        options = (_speakable(str(row["text"]), row.get("hits") or [])
-                   if row.get("risk_level") != "clean" else [])
+        options = (row.get("say_options") or []) if row.get("risk_level") != "clean" else []
         draft_items.append({
             "seq": int(row["seq"]),
             "text": str(row["text"]),
@@ -947,6 +1007,49 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
         for item in draft_items
     )
     replaceable = sum(1 for item in draft_items if item["say"])
+    first_says = [item["say"][0] for item in draft_items if item["say"]]
+    duplicate_rewrites = len(first_says) - len(set(first_says))
+    quality_total = len(first_says)
+    selling_keys = ("色", "工", "种水", "水头", "棉裂", "品级", "证书", "实拍", "价格", "退")
+    original_keys = ("帝王绿", "收藏级", "无棉无裂", "种水", "水头", "色", "工", "棉", "裂")
+    claim_total = 0
+    kept = 0
+    for item in draft_items:
+        if not item["say"]:
+            continue
+        original = str(item["text"])
+        rewrite = item["say"][0]
+        if any(k in original for k in original_keys):
+            claim_total += 1
+            if any(k in rewrite for k in selling_keys):
+                kept += 1
+    quality_missing = claim_total - kept
+    draft_lines_count = len(draft_items)
+    count_note = (
+        f'<p class="note">原文 {summary["segments"]} 句；改稿 {draft_lines_count} 行。'
+        '复检时系统会按标点再切分，句数可能变多，不是新增内容。</p>')
+    quality_class = "note warn" if duplicate_rewrites else "note"
+    if claim_total:
+        quality_detail = (
+            f'原句带明确品级/种水卖点的 {claim_total} 句中，{kept} 句保留了色/工/证书等信息，'
+            f'{quality_missing} 句需人工确认。')
+    else:
+        quality_detail = '原句没有明确品级/种水卖点，重点看改法是否顺口、是否保留价格和证书信息。'
+    quality_html = (
+        f'<p class="{quality_class}"><b>改写自检：</b>{quality_total} 句已改，'
+        f'重复 {duplicate_rewrites} 句；{quality_detail}'
+        '机器粗检，最终以人工朗读和语义确认为准。</p>')
+    if meta_out is not None:
+        meta_out.update({
+            "segments": int(summary["segments"]),
+            "high": high, "medium": medium, "low": low, "clean": clean,
+            "replaceable": replaceable,
+            "draft_lines": draft_lines_count,
+            "duplicate_rewrites": duplicate_rewrites,
+            "selling_points_total": claim_total,
+            "selling_points_kept": kept,
+            "selling_points_missing": quality_missing,
+        })
     draft_link = ('<a class="btn light" href="#draftBox">看改好的稿</a>'
                   if replaceable else "")
     draft_html = f'''<h2>改好的稿</h2>
@@ -972,6 +1075,8 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
 <p class="eyebrow">话术体检报告</p>
 <h1>{_esc(title_text)}</h1>
 <p class="meta">生成时间 {_esc(generated)} · 行业 {_esc(INDUSTRY_LABEL.get(industry, industry))} · 平台 {_esc(PLATFORM_CN.get(platform, platform))} · 规则版本 {_esc(rules_version)} · 共 {summary["segments"]} 句</p>
+{count_note}
+{quality_html}
 {truncation_note}
 <div class="cards">
   <div class="card"><b style="color:{LEVEL_COLOR["high"]}">{high}</b><span>高危</span></div>
