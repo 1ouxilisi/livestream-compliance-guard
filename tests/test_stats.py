@@ -60,3 +60,18 @@ def test_feedback_and_stats_routes(monkeypatch):
         body = r.json()
         assert body["ok"] is True
         assert body["by_event"].get("feedback", 0) >= 1
+
+
+def test_stats_accepts_existing_bearer_key(monkeypatch):
+    """没有独立 stats token 时，用现有 Bearer Key 也能看统计。"""
+    from starlette.testclient import TestClient
+
+    from lcg import server_http
+
+    monkeypatch.setenv("LCG_STATS_PATH", ":memory:")
+    monkeypatch.delenv("LCG_STATS_TOKEN", raising=False)
+    monkeypatch.setenv("LCG_BEARER_TOKEN", "api-key")
+    with TestClient(server_http.build_app(token="")) as client:
+        assert client.get("/stats").status_code == 403
+        r = client.get("/stats", headers={"Authorization": "Bearer api-key"})
+        assert r.status_code == 200 and r.json()["ok"] is True

@@ -248,14 +248,20 @@ async def feedback_submit(request) -> JSONResponse:
 
 
 async def stats_page(request) -> JSONResponse:
-    """首触漏斗只读视图；必须设置 LCG_STATS_TOKEN 才开放。"""
+    """首触漏斗只读视图；独立令牌或现有 Bearer Key 均可访问。"""
     expected = (os.environ.get("LCG_STATS_TOKEN") or "").strip()
-    if not expected:
-        return JSONResponse({"ok": False, "error": "stats_disabled"}, status_code=403)
-    provided = (request.query_params.get("token")
-                or request.headers.get("x-stats-token") or "").strip()
-    if not hmac.compare_digest(provided, expected):
-        return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+    if expected:
+        provided = (request.query_params.get("token")
+                    or request.headers.get("x-stats-token") or "").strip()
+        if not provided or not hmac.compare_digest(provided, expected):
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+    else:
+        auth = request.headers.get("authorization", "")
+        if not auth.lower().startswith("bearer "):
+            return JSONResponse({"ok": False, "error": "stats_disabled"}, status_code=403)
+        key = auth.split(" ", 1)[1].strip()
+        if not key or key not in _parse_tokens(None):
+            return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
     return JSONResponse({"ok": True, **stats.summary()})
 
 

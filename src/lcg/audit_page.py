@@ -516,13 +516,26 @@ def _attach_say_options(rows: list[dict[str, Any]]) -> None:
         text = str(row.get("text") or "")
         hits = row.get("hits") or []
         base = int(row.get("seq") or 0)
+        needs_grade = bool(re.search(r"帝王绿|收藏级|无棉无裂|棉|裂|品级|种水", text))
         options: list[dict[str, str]] = []
+        best_score = -1
         for attempt in range(8):
             candidate = _speakable(text, hits, variant=base + attempt)
             if not candidate:
                 break
-            if candidate[0]["text"] not in used:
+            first = candidate[0]["text"]
+            if first in used:
+                continue
+            score = 0
+            if needs_grade:
+                if "棉裂" in first:
+                    score += 3
+                if "色级" in first or "品级" in first:
+                    score += 2
+            if score > best_score:
                 options = candidate
+                best_score = score
+            if score >= 5:
                 break
         if not options:
             options = _speakable(text, hits, variant=base)

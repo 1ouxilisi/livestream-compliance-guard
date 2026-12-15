@@ -277,3 +277,18 @@ def test_report_has_sentence_count_and_rewrite_self_check():
     assert "复检时系统会按标点再切分" in html
     assert "改写自检" in html
     assert "重复 0 句" in html
+
+
+def test_report_prefers_grade_aware_rewrite():
+    """原句有帝王绿/无棉无裂时，优先选保留色级/品级/棉裂的说法。"""
+    import json
+    html = build_audit_report(
+        "帝王绿，无棉无裂，收藏级，买到就是赚到。",
+        industry="jadeite", platform="douyin")
+    marker = 'id="draftData">'
+    start = html.index(marker) + len(marker)
+    end = html.index("</script>", start)
+    data = json.loads(html[start:end])
+    first = next(item["say"][0] for item in data if item["say"])
+    assert "棉裂" in first or "色级" in first or "品级" in first, first
+    assert "帝王绿" not in first and "收藏级" not in first, first
