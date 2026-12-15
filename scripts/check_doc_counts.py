@@ -91,29 +91,40 @@ def check_capability_doc() -> list[str]:
     return problems
 
 
-SITE = "https://raw.githubusercontent.com/1ouxilisi/1ouxilisi.github.io/main/"
+API = "https://api.github.com/repos/1ouxilisi/1ouxilisi.github.io/contents/"
+
+
+def _fetch_page(name: str) -> str:
+    """走 GitHub API 取文件，避开 raw.githubusercontent 的 CDN 缓存（改完立刻抓会是旧内容）。
+    有 GITHUB_TOKEN 就带上，否则匿名也够用（每小时 60 次）。"""
+    import base64
+    import json
+    import os
+    import urllib.request
+
+    h = {"Accept": "application/vnd.github+json"}
+    tok = os.environ.get("GITHUB_TOKEN")
+    if tok:
+        h["Authorization"] = f"Bearer {tok}"
+    d = json.load(urllib.request.urlopen(urllib.request.Request(API + name, headers=h), timeout=30))
+    return base64.b64decode(d["content"]).decode("utf-8", "ignore")
 
 
 def check_site() -> list[str]:
     """对外页面上的 pytest 数 / lcg 版本号，必须等于本仓库实值。需要联网。"""
-    import urllib.request
-
-    _, _, _, _ = rule_counts()
     ver = actual_version()
+    n = ACTUAL_TESTS[0] if ACTUAL_TESTS else collected_tests()
     problems = []
-    if not ACTUAL_TESTS:
-        ACTUAL_TESTS.append(collected_tests())
-    n = ACTUAL_TESTS[0]
     for page, pats in {
-        "index.html": [r"(\d+) 项 pytest", r"v(0\.\d+\.\d+) · \d+ 项测试"],
-        "portfolio-en.html": [r"(\d+) pytest", r"v(0\.\d+\.\d+) · \d+ tests"],
+        "index.html": [r"(\d+) 项 pytest", r"v(0\.\d+\.\d+)"],
+        "portfolio-en.html": [r"(\d+) pytest", r"v(0\.\d+\.\d+)"],
     }.items():
         try:
-            html = urllib.request.urlopen(SITE + page, timeout=30).read().decode("utf-8", "ignore")
+            html = _fetch_page(page)
         except Exception as e:  # noqa: BLE001
             problems.append(f"{page} 取不到：{e}")
             continue
-        for claim in re.findall(pats[0], html):
+        for claim in set(re.findall(pats[0], html)):
             ok = int(claim) == n
             print(f"  {'ok ' if ok else 'BAD'} {page} pytest {claim}")
             if not ok:
