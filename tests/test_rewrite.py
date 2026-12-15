@@ -203,3 +203,17 @@ def test_authenticity_and_source_claim_get_proof_rewrite():
         assert opts[0]["bucket"] == "资质 / 货源举证", (sentence, opts)
         assert "不承诺它会涨" not in opts[0]["text"], opts
         assert "授权书" in opts[0]["text"] or "进货凭证" in opts[0]["text"], opts
+
+
+def test_custom_no_return_gets_after_sales_rewrite():
+    """v1.17：定制款“不退不换”是售后限制，要拆成确认 + 非定制七天无理由。"""
+    sentence = "定制款不退不换，这是行规。"
+    detected = engine.detect(sentence, "jadeite", "douyin")
+    assert detected["risk_level"] == "medium", detected
+    assert any(
+        h["category"] == "售后限制（需明示）" for h in detected["hits"]
+    ), detected["hits"]
+    opts = rewrite_lib.rewrite_options(sentence, detected["hits"])
+    assert opts, sentence
+    assert opts[0]["bucket"] == "售后 / 退换说明", opts
+    assert "七天无理由" in opts[0]["text"] or "确认" in opts[0]["text"], opts

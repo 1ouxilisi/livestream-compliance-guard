@@ -40,7 +40,7 @@ async def test_healthz_and_open_mcp():
             r = await client.get(f"http://127.0.0.1:{port}/healthz")
             assert r.status_code == 200
             body = r.json()
-            assert body["status"] == "ok" and body["rule_count"] == 24
+            assert body["status"] == "ok" and body["rule_count"] == 25
 
         async with streamable_http_client(f"http://127.0.0.1:{port}/mcp") as (rd, wr, _):
             async with ClientSession(rd, wr) as session:
@@ -107,7 +107,7 @@ async def test_rest_compliance_check():
             assert body["risk_level"] == "high" and body["mode"] == "rules_only"
             assert body["hits"] and body["hits"][0]["law"]
             assert body["request_id"] and body["elapsed_ms"] >= 0
-            assert body["rules_version"] == "v1.16"
+            assert body["rules_version"] == "v1.17"
 
             r = await client.post(url, json={
                 "texts": ["全网最低价", "谢谢大家支持"], "industry": "general"})

@@ -296,9 +296,9 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # v1.16：保真/货源类从升值高危拆到资质中风险；18 规则 / 73 替换
-    assert m["version"] == "v1.16"
-    assert m["core_rule_count"] == 18
+    # v1.17：新增售后限制规则；19 规则 / 73 替换
+    assert m["version"] == "v1.17"
+    assert m["core_rule_count"] == 19
     assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件
     pkgs = {p["package"]: p for p in m["packages"]}
@@ -306,7 +306,7 @@ def test_rules_store_counts():
     extra_rules = sum(p["rule_count"] for p in m["packages"])
     extra_repl = sum(p["replacement_count"] for p in m["packages"])
     assert extra_repl == 16  # 食品/化妆品两个包文件内各 8 条替换
-    assert len(rules_store.all_rules()) == 18 + extra_rules
+    assert len(rules_store.all_rules()) == 19 + extra_rules
     # 替换表按词聚合去重：两包共用“无副作用”同一条中性替换，全局 88（73+8+8-1）
     assert len(rules_store.replacements()) == m["replacement_count"] == 88
     # 通用行业不应激活翡翠专属规则

@@ -40,6 +40,7 @@ _BUCKET_OF = {
     "医疗/功效宣称": "superstition",
     "价格表述（需举证）": "comparison",
     "资质与引证（需举证）": "qualification",
+    "售后限制（需明示）": "after_sales",
     "翡翠-术语提示": "terminology",
     "翡翠-种水描述": "terminology",
 }
@@ -49,7 +50,8 @@ _BUCKET_OF = {
 # "把品级说死"，只改"不承诺升值"等于答非所问。
 _BUCKET_ORDER = [
     "offsite", "engagement", "absolute", "appreciation", "scarcity",
-    "deadline", "comparison", "qualification", "guarantee", "superstition", "terminology",
+    "deadline", "comparison", "qualification", "guarantee",
+    "after_sales", "superstition", "terminology",
 ]
 
 _BUCKET_LABEL = {
@@ -63,6 +65,7 @@ _BUCKET_LABEL = {
     "comparison": "比价 / 价格举证",
     "qualification": "资质 / 货源举证",
     "guarantee": "赔付承诺",
+    "after_sales": "售后 / 退换说明",
     "terminology": "术语与种水描述",
 }
 
@@ -131,6 +134,14 @@ _TEMPLATES: dict[str, list[dict[str, Any]]] = {
          "note": "把独家/直供换成可核验的授权与进货凭证", "need": []},
         {"text": "货源和证书我按实际能拿出的说，不打包票；你收到后可以去复检，不符合可以退。",
          "note": "不空口保证货源，用凭证和复检兜住", "need": []},
+    ],
+    "after_sales": [
+        {"text": "定制款下单前我会把款式、尺寸和退换规则写清楚，你确认了再拍；"
+                 "非定制款支持七天无理由，质量问题包退换。",
+         "note": "把笼统的不退不换拆成定制确认 + 非定制七天无理由", "need": []},
+        {"text": "定制商品按你确认的款式和尺寸制作；"
+                 "非定制商品支持七天无理由，具体以商品页的退换说明为准。",
+         "note": "定制先确认，非定制按页面规则退换", "need": []},
     ],
     "guarantee": [
         {"text": "支持复检：收到后你自己去检，检出不是天然翡翠，我全额退，运费我出。",
