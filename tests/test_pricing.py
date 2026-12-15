@@ -8,7 +8,8 @@ def test_pricing_renders_plans():
     assert "单场体检" in html
     assert "¥99" in html
     assert "整场逐句报告" in html
-    assert "3 场体检" in html
+    assert "每场 300 句以内" in html
+    assert "¥0" in html and "/ 3 场" in html
     assert "回放或录音" in html
     assert "不传第三方 AI" in html
     assert "原文不落库" in html
