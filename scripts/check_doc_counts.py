@@ -80,7 +80,9 @@ def check_capability_doc() -> list[str]:
         ok = (int(m.group(1)), int(m.group(2))) == (c_rules, c_repl)
         print(f"  {'ok ' if ok else 'BAD'} CAPABILITY 核心包 {m.group(1)}/{m.group(2)} 规则/替换")
         if not ok:
-            problems.append(f"CAPABILITY 写核心包 {m.group(1)}/{m.group(2)}，实际 {c_rules}/{c_repl}")
+            problems.append(
+                f"CAPABILITY 写核心包 {m.group(1)}/{m.group(2)}，实际 {c_rules}/{c_repl}"
+            )
 
     m = re.search(r"全局 (\d+) 条规则/(\d+) 条替换", doc)
     if m:
