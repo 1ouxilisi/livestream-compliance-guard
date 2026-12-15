@@ -31,6 +31,9 @@ def actual_version() -> str:
     return m.group(1)
 
 
+ACTUAL_TESTS: list[int] = []
+
+
 def collected_tests() -> int:
     out = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "--collect-only"],
@@ -40,6 +43,52 @@ def collected_tests() -> int:
     if not m:
         raise SystemExit("pytest --collect-only 没打印用例数，无法比对")
     return int(m.group(1))
+
+
+def rule_counts() -> tuple[int, int, int, int]:
+    """返回 (核心规则, 核心替换, 全局规则, 全局替换)。插件只算非下划线前缀的正式词库。"""
+    import json
+
+    def load(rel):
+        return json.loads((ROOT / rel).read_text(encoding="utf-8"))
+
+    core = load("rules/rules.v1.json")
+    c_rules, c_repl = len(core["rules"]), len(core["replacements"])
+    g_rules, g_repl = c_rules, c_repl
+    for f in sorted((ROOT / "rules/plugins").glob("*.json")):
+        if f.name.startswith("_"):
+            continue
+        d = json.loads(f.read_text(encoding="utf-8"))
+        g_rules += len(d.get("rules", []))
+        g_repl += len(d.get("replacements", []))
+    return c_rules, c_repl, g_rules, g_repl
+
+
+def check_capability_doc() -> list[str]:
+    """docs/CAPABILITY_TIERS.md 里写的单测数与规则/替换数，必须等于实值。"""
+    problems = []
+    doc = _read("docs/CAPABILITY_TIERS.md")
+    c_rules, c_repl, g_rules, g_repl = rule_counts()
+
+    for n in re.findall(r"单测 \*\*(\d+) 项全绿\*\*", doc):
+        print(f"  {'ok ' if int(n) == ACTUAL_TESTS[0] else 'BAD'} CAPABILITY 单测 {n}")
+        if int(n) != ACTUAL_TESTS[0]:
+            problems.append(f"CAPABILITY 写单测 {n} 项，实际 {ACTUAL_TESTS[0]} 项")
+
+    m = re.search(r"核心包 (\d+) 条规则/(\d+) 条替换", doc)
+    if m:
+        ok = (int(m.group(1)), int(m.group(2))) == (c_rules, c_repl)
+        print(f"  {'ok ' if ok else 'BAD'} CAPABILITY 核心包 {m.group(1)}/{m.group(2)} 规则/替换")
+        if not ok:
+            problems.append(f"CAPABILITY 写核心包 {m.group(1)}/{m.group(2)}，实际 {c_rules}/{c_repl}")
+
+    m = re.search(r"全局 (\d+) 条规则/(\d+) 条替换", doc)
+    if m:
+        ok = (int(m.group(1)), int(m.group(2))) == (g_rules, g_repl)
+        print(f"  {'ok ' if ok else 'BAD'} CAPABILITY 全局 {m.group(1)}/{m.group(2)} 规则/替换")
+        if not ok:
+            problems.append(f"CAPABILITY 写全局 {m.group(1)}/{m.group(2)}，实际 {g_rules}/{g_repl}")
+    return problems
 
 
 def main() -> int:
@@ -54,6 +103,7 @@ def main() -> int:
         claims.update(int(x) for x in re.findall(pat, readme))
     if "--run" in sys.argv:
         real = collected_tests()
+        ACTUAL_TESTS.append(real)
         print(f"pytest 实际收集：{real}")
         for c in sorted(claims):
             status = "ok " if c == real else "BAD"
@@ -77,6 +127,12 @@ def main() -> int:
         problems.append(f"pyproject 写 {m.group(1)}，__version__ 是 {ver}")
     elif m:
         print(f"  ok  pyproject {m.group(1)} / __version__ {ver}")
+
+    if ACTUAL_TESTS:
+        problems.extend(check_capability_doc())
+    elif not ACTUAL_TESTS:
+        _, _, gr, gp = rule_counts()
+        print(f"（未加 --run，跳过单测比对；规则实值 全局 {gr}/{gp}）")
 
     if problems:
         print("\n不一致：")
