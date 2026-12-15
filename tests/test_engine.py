@@ -287,8 +287,8 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # v1.15：补公开话术资质类漏检；18 规则 / 73 替换
-    assert m["version"] == "v1.15"
+    # v1.16：保真/货源类从升值高危拆到资质中风险；18 规则 / 73 替换
+    assert m["version"] == "v1.16"
     assert m["core_rule_count"] == 18
     assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件

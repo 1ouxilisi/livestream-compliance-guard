@@ -185,3 +185,21 @@ def test_price_deadline_gets_deadline_rewrites():
     assert len(opts) == 2, opts
     assert all(o["bucket"] == "价格时限" for o in opts), opts
     assert not any("同行" in o["text"] for o in opts), opts
+
+
+def test_authenticity_and_source_claim_get_proof_rewrite():
+    """v1.16：保真/一手货源/源头直供是举证问题，不是升值承诺。"""
+    for sentence in (
+        "所有原石保真，支持复检",
+        "我们家是一手货源，源头直供，没有中间商",
+    ):
+        detected = engine.detect(sentence, "jadeite", "douyin")
+        assert detected["risk_level"] == "medium", (sentence, detected)
+        assert any(
+            h["category"] == "资质与引证（需举证）" for h in detected["hits"]
+        ), detected["hits"]
+        opts = rewrite_lib.rewrite_options(sentence, detected["hits"])
+        assert opts, sentence
+        assert opts[0]["bucket"] == "资质 / 货源举证", (sentence, opts)
+        assert "不承诺它会涨" not in opts[0]["text"], opts
+        assert "授权书" in opts[0]["text"] or "进货凭证" in opts[0]["text"], opts
