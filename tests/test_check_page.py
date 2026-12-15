@@ -9,6 +9,8 @@ def test_check_page_is_three_sentence_first_touch():
     assert "不用发我，不用加微信" in html
     assert "35" in html and "17" in html
     assert "原文不落库" in html
+    assert 'property="og:title" content="粘 3 句，先看哪句会被限流"' in html
+    assert "/static/og_check.jpg" in html
 
 
 def test_check_form_posts_to_audit_with_jadeite_defaults():

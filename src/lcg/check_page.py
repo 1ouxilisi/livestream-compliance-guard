@@ -7,8 +7,28 @@
 # ruff: noqa: E501
 from __future__ import annotations
 
-from .brand import BRAND
+import re
+
+from .brand import BRAND, SITE_URL
 from .theme import HEAD_EXTRA, THEME_CSS, bottom_nav, topbar
+
+_HEAD = re.sub(r'<meta (?:property="og:[^"]+"|name="twitter:[^"]+"|name="description")[^>]*>', "", HEAD_EXTRA)
+_HEAD += (
+    '<meta name="description" content="不用加微信，不用注册。粘 3 句翡翠口播，20 秒看风险等级和能照念的改法。">'
+    '<meta property="og:type" content="website">'
+    f'<meta property="og:site_name" content="{BRAND}">'
+    '<meta property="og:title" content="粘 3 句，先看哪句会被限流">'
+    '<meta property="og:description" content="不用加微信，不用注册。粘 3 句翡翠口播，20 秒看风险等级和能照念的改法。">'
+    f'<meta property="og:url" content="{SITE_URL}/check">'
+    f'<meta property="og:image" content="{SITE_URL}/static/og_check.jpg">'
+    '<meta property="og:image:width" content="2400">'
+    '<meta property="og:image:height" content="1260">'
+    '<meta property="og:locale" content="zh_CN">'
+    '<meta name="twitter:card" content="summary_large_image">'
+    '<meta name="twitter:title" content="粘 3 句，先看哪句会被限流">'
+    '<meta name="twitter:description" content="不用加微信，不用注册。粘 3 句翡翠口播，20 秒看风险等级和能照念的改法。">'
+    f'<meta name="twitter:image" content="{SITE_URL}/static/og_check.jpg">'
+)
 
 CSS = THEME_CSS + """
 .check-page{max-width:760px;margin:0 auto;padding:30px 20px 110px}
@@ -55,7 +75,7 @@ CSS = THEME_CSS + """
 
 def render_check_page() -> str:
     return f'''<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{HEAD_EXTRA}
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{_HEAD}
 <title>3 句快检 — {BRAND}</title>
 <style>{CSS}</style></head><body>
 {topbar("audit")}
