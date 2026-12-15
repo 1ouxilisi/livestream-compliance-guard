@@ -883,7 +883,7 @@ def build_audit_report(raw: str, industry: str = "general", platform: str = "dou
     rows = _result_rows(segments, industry, platform)
     summary = aggregator.summarize(rows)
     meta = rules_store.meta()
-    rules_version = str(meta.get("version") or "v1.14")
+    rules_version = str(meta.get("version") or "v1.15")
     overall = str(summary.get("overall_risk") or "clean")
     title_text = (title or _default_title(industry, platform)).strip()[:60]
     conclusion = {

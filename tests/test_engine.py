@@ -254,6 +254,26 @@ def test_empty_and_none_clean(text):
     assert engine.detect(text, "general", "douyin")["risk_level"] == "clean"
 
 
+def test_v115_public_script_qualification_gaps():
+    """v1.15：公开行业话术里的独家货源/国检证书/矿区直供，不能漏。"""
+    cases = [
+        ("每一件都是独家货源", "资质与引证（需举证）"),
+        ("附带国检证书", "资质与引证（需举证）"),
+        ("全部来自缅甸矿区直供", "资质与引证（需举证）"),
+    ]
+    for text, category in cases:
+        r = engine.detect(text, "jadeite", "douyin")
+        assert any(h["category"] == category for h in r["hits"]), (text, r["hits"])
+        assert r["risk_level"] == "medium", (text, r)
+
+    # 正常的复检/证书不一致可退，不能被“证书”带偏
+    for text in (
+        "支持复检，复检结果和证书不一致可以退",
+        "证书随货发，收到后你自己去检",
+    ):
+        assert engine.detect(text, "jadeite", "douyin")["risk_level"] == "clean", text
+
+
 def test_boundary_inputs_do_not_crash():
     assert engine.detect("好" * 100000 + "国家级", "general", "douyin")["risk_level"] == "high"
     assert engine.detect("😀😀🎉🎉", "general", "douyin")["risk_level"] == "clean"
@@ -267,8 +287,8 @@ def test_boundary_inputs_do_not_crash():
 # ---------- 规则库加载 ----------
 def test_rules_store_counts():
     m = rules_store.meta()
-    # v1.14：补原石赌涨漏检；18 规则 / 73 替换
-    assert m["version"] == "v1.14"
+    # v1.15：补公开话术资质类漏检；18 规则 / 73 替换
+    assert m["version"] == "v1.15"
     assert m["core_rule_count"] == 18
     assert m["core_replacement_count"] == 73
     # 聚合视图 = 核心 + 全部行业插件
