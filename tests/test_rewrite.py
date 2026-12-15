@@ -279,6 +279,17 @@ def test_report_has_sentence_count_and_rewrite_self_check():
     assert "重复 0 句" in html
 
 
+def test_templates_do_not_invent_shipping_or_refund_promises():
+    """改写模板不能替商家承诺具体发货时长、全额退款或包退换。"""
+    import json
+
+    from lcg.rewrite_lib import _TEMPLATES
+
+    blob = json.dumps(_TEMPLATES, ensure_ascii=False)
+    for phrase in ("48 小时", "全额退", "运费我", "包退换", "收到不满意可以退"):
+        assert phrase not in blob, phrase
+
+
 def test_report_prefers_grade_aware_rewrite():
     """原句有帝王绿/无棉无裂时，优先选保留色级/品级/棉裂的说法。"""
     import json
